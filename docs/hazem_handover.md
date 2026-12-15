@@ -113,7 +113,45 @@ Pending.
 
 ### 5.C Lineage A, kernels: `bcast-impl`, `a2a-single`, `prefill-split-cuda` (Aug 9 - Nov 8) [agent-C]
 
-Pending.
+Status: superseded. Nothing in these branches is a dependency of the latest design; the kernels compiled in his
+container are dead code.
+
+- **`2195e2a` (Aug 9) is the July snapshot.** Semantically identical to `vllm_overlays/sg-2026-07-31/` for the three SG
+  files (ruff reflow, SPDX headers, three unused imports dropped). `mamba_mixer_ssm.py` then stays byte-identical through
+  both branch tips. The snapshot's `mamba_mixer_ssm_old.py` has no git counterpart.
+- **`4c0c736` (Aug 27, "falcon-Jamba")** touches `jamba.py`, not `mamba.py`: mixer chosen by role, role = first TP/2 ranks,
+  weights of the other role skipped, state shape halved; `MambaMixerGate` becomes a `MambaBase` whose cache spec is `None`
+  unless the model is Jamba. So on pure Mamba and Falcon-Mamba the gate ranks still own no cache groups: the July reorder
+  bug (our F2, fixed in our 558de61) is present on `bcast-impl` and `prefill-split-cuda`. Falcon-Mamba needs no wiring
+  beyond the registry alias to `MambaForCausalLM`.
+- **`e28a6a2` (Oct 30, "use all-to-all for gate exchange")** changes only the gate side: `send(gate)` + `broadcast(output)`
+  become one `pair_group.all_to_all_single(gate, output, ...)`, while the SSM mixer still does `recv` + `broadcast`. The
+  collectives no longer match and the split sizes violate the `all_to_all_single` contract: as committed it cannot run
+  (inference). It is the committed form of the inconsistent work-in-progress noted in NOTES.md 4.2; `4c0c736` is the last
+  consistent send/broadcast commit. Also adds a 16-line generic `all_to_all_single` on the device communicator base.
+- **`a2a-single` (Oct 30, one commit on main):** replaces the stock prefill scan op with two: `selective_scan_ssm_fwd`
+  (stock `selective_scan_fwd.cu` with the `kHasZ` epilogue deleted, ungated `y` written in place) and
+  `selective_scan_gate_fwd` (a 90-line in-place elementwise SiLU on `z`); the product moves to Python (`mul_`). It rewires
+  the **stock TP** `MambaMixer` prefill path only; decode is unchanged; there is no role split on this branch. Functionally
+  equal to the stock op with `z=None` followed by `F.silu`. Complete, tested (strided/in-place SiLU test; `has_z` added
+  to the scan tests), but it removes `torch.ops._C.selective_scan_fwd`.
+- **`prefill-split-cuda` (Nov 8, on `bcast-impl`):** adds `gate_path_fwd` / `ssm_path_fwd` beside the untouched stock op,
+  with a self-contained header duplicating the helpers, torch bindings, one test against the fused stock kernel
+  (batch 1, dim 4, dstate 8, seqlen up to 4096, no varlen, no prefix caching). **No Python wrapper and no caller:**
+  `mamba_mixer_ssm.py` still calls the fused `selective_scan_fn(..., gate_p, ...)` and `selective_state_update(z=gate_d)`.
+  This matches the container's `_C_stable_libtorch.abi3.so` (built Nov 9) exporting exactly these two unused symbols.
+- **What the kernels do, in one line:** the same split of the stock prefill scan on both kernel branches: ungated SSM
+  scan plus a separate SiLU, join in Python. No new math, no fusion, no decode kernel, no state-handling change. The
+  only numerical difference from stock is that `y` and `silu(z)` are each rounded to the activation dtype before the
+  product (the fused epilogue multiplies once in fp32); the bf16 test tolerances absorb it.
+- **Relation to the latest design:** `switch-ssm-gate` references none of these ops (grep empty, no csrc / CMake /
+  `_custom_ops` changes). It uses the stock scan with `gate_p=None`, `F.silu` on gate ranks, and a single
+  `torch.distributed.all_to_all_single` over the full TP group exchanging equal-shaped channel slices
+  (`mamba_sg.py:113-120`), and it fixes the reorder bug by appending the Mamba1 reorder threshold on every rank in the
+  model runner (no dummy state buffer, unlike our 558de61). Details in 5.A.
+- **Loose ends found:** dead helpers in `bcast-impl` (`is_gate_model_rank`, `get_gate_model_parallel_rank`, ...), a
+  commented-out `use_gate_path` parameter, equal-role-size-only validation and a duplicated even-TP check; no TODO or
+  FIXME anywhere.
 
 ### 5.D Validation evidence and benchmark artifacts [agent-D]
 
