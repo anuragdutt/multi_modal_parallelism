@@ -1,0 +1,44 @@
+diff --git a/model/falcon_gate_modeling.py b/model/falcon_gate_modeling.py
+index ca8cc96..28dbc1f 100644
+--- a/model/falcon_gate_modeling.py
++++ b/model/falcon_gate_modeling.py
+@@ -194,26 +194,26 @@ class FalconMambaMixer(nn.Module):
+         super().__init__()
+         self.config = config
+         self.hidden_size = config.hidden_size
+-        self.ssm_state_size = config.state_size
+-        self.conv_kernel_size = config.conv_kernel
++        # self.ssm_state_size = config.state_size
++        # self.conv_kernel_size = config.conv_kernel
+         self.intermediate_size = config.intermediate_size
+         self.time_step_rank = int(config.time_step_rank)
+         self.layer_idx = layer_idx
+         self.use_conv_bias = config.use_conv_bias
+-        self.conv1d = nn.Conv1d(
+-            in_channels=self.intermediate_size,
+-            out_channels=self.intermediate_size,
+-            bias=config.use_conv_bias,
+-            kernel_size=config.conv_kernel,
+-            groups=self.intermediate_size,
+-            padding=config.conv_kernel - 1,
+-        )
++        # self.conv1d = nn.Conv1d(
++        #     in_channels=self.intermediate_size,
++        #     out_channels=self.intermediate_size,
++        #     bias=config.use_conv_bias,
++        #     kernel_size=config.conv_kernel,
++        #     groups=self.intermediate_size,
++        #     padding=config.conv_kernel - 1,
++        # )
+ 
+-        self.activation = config.hidden_act
++        # self.activation = config.hidden_act
+         self.act = ACT2FN[config.hidden_act]
+ 
+-        self.use_falcon_mambapy = config.use_falcon_mambapy
+-        self.use_associative_scan = config.use_associative_scan
++        # self.use_falcon_mambapy = config.use_falcon_mambapy
++        # self.use_associative_scan = config.use_associative_scan
+ 
+         # projection of the input hidden states
+         self.in_proj = nn.Linear(self.hidden_size, self.intermediate_size, bias=config.use_bias)

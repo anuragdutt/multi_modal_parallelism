@@ -1,0 +1,719 @@
+diff --git a/mamba-dtype/main.py b/mamba-dtype/main.py
+index 4de6eec..b14c0e7 100644
+--- a/mamba-dtype/main.py
++++ b/mamba-dtype/main.py
+@@ -7,12 +7,10 @@ import torch.multiprocessing as mp
+ from mixer import *
+ import pickle as pkl
+ from time import time
+-import sys
+-
+ 
+ def setup_environment(world_size):
+     os.environ['MASTER_ADDR'] = 'localhost'
+-    os.environ['MASTER_PORT'] = str(12345)
++    os.environ['MASTER_PORT'] = str(23456)
+     os.environ['WORLD_SIZE'] = str(world_size)
+     # dist.init_process_group(backend='nccl', rank=0, world_size=2)
+ 
+@@ -106,23 +104,48 @@ def split_model(full_model: MambaModel):
+ 
+ def run(rank: int, input: torch.Tensor, models: list[MambaModel]):
+     device = torch.device(f'cuda:{rank}')
+-    dist.init_process_group(backend='nccl', rank=rank, device_id=device)
++    # dist.init_process_group(backend='nccl', rank=rank, world_size=len(models), device_id=device)
++    if not dist.is_initialized():
++        dist.init_process_group(backend="nccl",
++                                init_method=f"tcp://{os.environ['MASTER_ADDR']}:{os.environ['MASTER_PORT']}",
++                                 rank=0, 
++                                 world_size=len(models), 
++                                 device_id=device)
++
+     
+     try:
+         print(f'[Rank {rank}] | Started run')
+-        model = models[rank].eval().to(f'cuda:{rank}')
+         
+-        start = time()
+-        # out = model(input.to(device=device))
+-        output = model(inputs_embeds=input.to(device=device), output_hidden_states=True)
++        # 1️⃣ Move model to GPU
++        t0 = time()
++        model = models[rank].eval().to(device)
++        t1 = time()
++        print(f'[Rank {rank}] | Model to GPU: {t1 - t0:.4f}s')
++        
++        # 2️⃣ Move input to GPU
++        t2 = time()
++        input_device = input.to(device)
++        t3 = time()
++        print(f'[Rank {rank}] | Input to GPU ({input_device.shape}): {t3 - t2:.4f}s')
++        
++        # 3️⃣ Forward pass
++        t4 = time()
++        output = model(inputs_embeds=input_device, output_hidden_states=True)
++        t5 = time()
++        print(f'[Rank {rank}] | Forward pass: {t5 - t4:.4f}s')
++        
+         out = output.last_hidden_state
+-        # print(f'[Rank {rank}] | Got output', out)
++        
++        # 4️⃣ Optional: distributed reduce (uncomment if used)
++        # t6 = time()
+         # dist.all_reduce(out)
++        # t7 = time()
++        # print(f'[Rank {rank}] | All-reduce: {t7 - t6:.4f}s')
++        
+         print(f'[Rank {rank}] | Finished distributed run')
+-        # with open(f'out{rank}.pkl', 'wb') as fp:
+-        #     pkl.dump(out.detach().cpu(), fp)
++        
+         if rank == 0:
+-            print(f'TP Mixer took {time() - start:.4f}s', out.shape)
++            print(f'TP Mixer took {t5 - t2:.4f}s (from input move to forward pass)', out.shape)
+             with open('output.pkl', 'wb') as fp:
+                 pkl.dump(output, fp)
+ 
+@@ -133,58 +156,71 @@ def run(rank: int, input: torch.Tensor, models: list[MambaModel]):
+ 
+ def main(dtype=torch.float32):
+     world_size = 2
++    
++    t0 = time()
+     setup_environment(world_size)
+-    input = torch.tensor(np.random.randint(1, 5e4, size=(1, 16, 2560)), dtype=dtype, device='cpu')
+-    # config = MambaConfig(hidden_size=768, use_bias=True, use_conv_bias=True)
+-    # full_model = MambaModel(config)
+-    full_model = MambaModel.from_pretrained("state-spaces/mamba-2.8b-hf")
+-    # print("Full Model", full_model)
+-    i = 0
+-    for layer in full_model.layers:
+-        print(i, layer)
+-        i += 1
+-
+-    sys.exit()
+-
++    print(f"Environment setup took {time() - t0:.4f}s")
++
++    # Input: integer token IDs
++    t0 = time()
++    input_ids = torch.randint(1, int(5e4), size=(2, 16, 2560), dtype=torch.long, device='cpu')
++    print(f"Input tokens shape: {input_ids.shape}")
++    print(f"Input tensor creation took {time() - t0:.4f}s")
++
++    # Load full model
++    t0 = time()
++    full_model = MambaModel.from_pretrained(
++        "state-spaces/mamba-2.8b-hf",
++        dtype=dtype,
++        # device_map="cuda:0"
++    )
++    full_model.config.dtype = dtype
++    print(f"Full model load took {time() - t0:.4f}s")
++
++    # Inspect first layer (optional)
++    t0 = time()
++    layer = full_model.layers[0]
++    print("Layer 0:", layer)
++    for j, param in enumerate(layer.parameters()):
++        print(f'Layer 0 parameter {j}', param.dtype)
++    print(f"Layer inspection took {time() - t0:.4f}s")
++
++    # Split model across processes
++    t0 = time()
+     models = split_model(full_model)
++    print(f"Model split took {time() - t0:.4f}s")
++
++    # Spawn workers to run the split model
++    t0 = time()
++    mp.start_processes(run, args=(input_ids, models), nprocs=world_size, join=True, start_method="spawn")
++    print(f"Multiprocessing inference took {time() - t0:.4f}s")
+ 
+-    # mp.set_start_method('spawn', force=True)
+-    mp.start_processes(run, args=(input, models), nprocs=world_size, join=True, start_method="spawn")
++    # Load split-model output
++    t0 = time()
+     with open('output.pkl', 'rb') as fp:
+         split_model_output: MambaOutput = pkl.load(fp)
+         split_model_out = split_model_output.last_hidden_state.cpu()
++    print(f"Loading split-model output took {time() - t0:.4f}s")
+ 
+-    full_model = full_model.eval().cuda()
+-    start = time()
+-    # full_model_out = full_model(input.cuda()).cpu()
+-    full_model_output = full_model(inputs_embeds=input.cuda(), output_hidden_states=True)
+-    full_model_out = full_model_output.last_hidden_state.cpu()
+-    print(f'Full Mixer took {time() - start:.4f}s')
+-
+-    # with open('out.pkl', 'wb') as fp:,
+-    #     pkl.dump(full_model_out.detach().cpu(), fp)
+-
+-    print((full_model_out == split_model_out).sum() / split_model_out.numel(), torch.isclose(full_model_out, split_model_out, rtol=1e-5, atol=1e-7).sum() / split_model_out.numel())
+-    # print(out)
+-    # print((full_model_out.tensor_split(2, dim=0)[0] == out).sum() / out.numel(), torch.isclose(full_model_out.tensor_split(2, dim=0)[0], out, rtol=0, atol=1e-5).sum() / out.numel())
+-    # print((full_model_out.tensor_split(2, dim=1)[0] == out).sum() / out.numel(), torch.isclose(full_model_out.tensor_split(2, dim=1)[0], out, rtol=0, atol=1e-5).sum() / out.numel())
+-
+-    # print("\n\n---------------------------------------------------------------------------------------------------")
+-    # for i, (full_block_out, tp_block_out) in enumerate(zip(split_model_output.hidden_states, full_model_output.hidden_states)):
+-    #     full_block_out = full_block_out[0].cpu()
+-    #     tp_block_out = tp_block_out[0].cpu()
+-    #     if i == 10 or i == 11:
+-    #         print(full_block_out)
+-    #     print("Block", i, (full_block_out == tp_block_out).sum() / tp_block_out.numel(), torch.isclose(full_block_out, tp_block_out, rtol=1e-5, atol=1e-6).sum() / tp_block_out.numel())
+-    # print("---------------------------------------------------------------------------------------------------")
+-
+-    # #? Just checking how much the output is changed
+-    # print("\n\n---------------------------------------------------------------------------------------------------")
+-    # block_out_zero = split_model_output.hidden_states[0][0].cpu()
+-    # for i, block_out in enumerate(split_model_output.hidden_states):
+-    #     block_out = block_out[0].cpu()
+-    #     print("Block", i, (block_out == block_out_zero).sum() / block_out_zero.numel(), torch.isclose(block_out, block_out_zero, rtol=1e-6, atol=1e-8).sum() / block_out_zero.numel())
+-    # print("---------------------------------------------------------------------------------------------------")
++    # Measure split-model inference time
++    t0 = time()
++    split_model_only = models[0].eval().cuda().to(dtype)
++    with torch.no_grad():
++        output = split_model_only(inputs_embeds=input_ids.cuda(), output_hidden_states=True)
++        split_out = output.last_hidden_state.cpu()
++    print(f"Split Mixer ({dtype}) inference took {time() - t0:.4f}s")
++
++    return split_out
+ 
+ if __name__ == '__main__':
+-    main()
++    seed = 42
++    torch.manual_seed(seed)
++    torch.cuda.manual_seed(seed)
++    torch.cuda.manual_seed_all(seed)
++    np.random.seed(seed)
++
++    # out16 = main(torch.float16)
++    out32 = main(torch.float32)
++
++    # ✅ Compare float16 vs float32 outputs
++    # print("Outputs close:", torch.allclose(out16, out32, rtol=1e-3, atol=1e-4))
+diff --git a/mamba-dtype/mconfig.py b/mamba-dtype/mconfig.py
+index f95cfc7..4040d8c 100644
+--- a/mamba-dtype/mconfig.py
++++ b/mamba-dtype/mconfig.py
+@@ -16,9 +16,11 @@
+ 
+ import math
+ 
+-from ...configuration_utils import PretrainedConfig
+-from ...utils import logging
+-import tensor
++from transformers.configuration_utils import PretrainedConfig
++from transformers.utils import logging
++# from ...configuration_utils import PretrainedConfig
++# from ...utils import logging
++import torch
+ 
+ 
+ logger = logging.get_logger(__name__)
+@@ -117,7 +119,7 @@ class MambaConfig(PretrainedConfig):
+         use_conv_bias=True,
+         hidden_act="silu",
+         initializer_range=0.1,
+-        residual_in_fp32=True,
++        residual_in_fp32=False,
+         time_step_rank="auto",
+         time_step_scale=1.0,
+         time_step_min=0.001,
+@@ -127,9 +129,10 @@ class MambaConfig(PretrainedConfig):
+         rescale_prenorm_residual=False,
+         use_cache=True,
+         use_mambapy=False,
+-        dtype=tensor.float32,
++        dtype=torch.float32,
+         **kwargs,
+     ):
++        print("Initializing MambaConfig")
+         self.vocab_size = vocab_size
+         self.hidden_size = hidden_size
+         self.state_size = state_size
+diff --git a/mamba-dtype/mixer.py b/mamba-dtype/mixer.py
+index a891f5f..20851f1 100644
+--- a/mamba-dtype/mixer.py
++++ b/mamba-dtype/mixer.py
+@@ -1,3 +1,4 @@
++import time
+ import math
+ import torch
+ import numpy as np
+@@ -54,8 +55,10 @@ class MambaMixer(nn.Module):
+             kernel_size=config.conv_kernel,
+             groups=self.intermediate_size,
+             padding=config.conv_kernel - 1,
+-            dtype=MambaConfig.dtype,
++            dtype=config.dtype, 
+         )
++        self.dtype = config.dtype
++
+         self.conv1d.weight = nn.Parameter(torch.tensor(np.random.random(self.conv1d.weight.size()), dtype=self.conv1d.weight.dtype))
+         
+ 
+@@ -63,93 +66,96 @@ class MambaMixer(nn.Module):
+         self.act = ACT2FN[config.hidden_act]
+ 
+         # projection of the input hidden states
+-        self.in_proj = nn.Linear(self.hidden_size, self.intermediate_size * 2, bias=config.use_bias, dtype=MambaConfig.dtype)
++        self.in_proj = nn.Linear(self.hidden_size, self.intermediate_size * 2, bias=config.use_bias, dtype=config.dtype)
+         self.in_proj.weight = nn.Parameter(torch.tensor(np.random.random(self.in_proj.weight.size()), dtype=self.in_proj.weight.dtype))
+         # selective projection used to make dt, B and C input dependant
+-        self.x_proj = nn.Linear(self.intermediate_size, self.time_step_rank + self.ssm_state_size * 2, bias=False, dtype=MambaConfig.dtype)
++        self.x_proj = nn.Linear(self.intermediate_size, self.time_step_rank + self.ssm_state_size * 2, bias=False, dtype=config.dtype)
+         self.x_proj.weight = nn.Parameter(torch.tensor(np.random.random(self.x_proj.weight.size()), dtype=self.x_proj.weight.dtype))
+         # time step projection (discretization)
+-        self.dt_proj = nn.Linear(self.time_step_rank, self.intermediate_size, bias=True, dtype=MambaConfig.dtype)
++        self.dt_proj = nn.Linear(self.time_step_rank, self.intermediate_size, bias=True, dtype=config.dtype)
+         self.dt_proj.weight = nn.Parameter(torch.tensor(np.random.random(self.dt_proj.weight.size()), dtype=self.dt_proj.weight.dtype))
+ 
+         # S4D real initialization. These are not discretized!
+         # The core is to load them, compute the discrete states, then write the updated state. Keeps the memory bounded
+-        A = torch.arange(1, self.ssm_state_size + 1, dtype=MambaConfig.dtype)[None, :]
++        A = torch.arange(1, self.ssm_state_size + 1, dtype=self.dtype)[None, :]
+         A = A.expand(self.intermediate_size, -1).contiguous()
+ 
++        self.use_bias = config.use_bias
+         self.A_log = nn.Parameter(torch.log(A))
+-        self.D = nn.Parameter(torch.ones(self.intermediate_size, dtype=MambaConfig.dtype))
+-        self.out_proj = nn.Linear(self.intermediate_size, self.hidden_size, bias=config.use_bias, dtype=MambaConfig.dtype)
++        self.D = nn.Parameter(torch.ones(self.intermediate_size, dtype=self.dtype))
++        self.out_proj = nn.Linear(self.intermediate_size, self.hidden_size, bias=self.use_bias, dtype=self.dtype)
+         self.out_proj.weight = nn.Parameter(torch.tensor(np.random.random(self.out_proj.weight.size()), dtype=self.out_proj.weight.dtype))
+-        self.use_bias = config.use_bias
+-
++    
+     def slow_forward(self, input_states, attention_mask: Optional[torch.LongTensor] = None):
+         rank = self.config.rank if hasattr(self.config, 'rank') else 0
+         world_size = self.config.world_size if hasattr(self.config, 'world_size') else 1
++        print("Slow Forward input size: ", input_states.shape)
+         batch_size, seq_len, _ = input_states.shape
+         dtype = input_states.dtype
++
++        times = {}
++
+         # 1. Gated MLP's linear projection
+-        projected_states = self.in_proj(input_states).transpose(1, 2)                   # [batch, 2 * intermediate_size, seq_len]
++        t0 = time.time()
++        projected_states = self.in_proj(input_states).transpose(1, 2)  # [batch, 2*intermediate_size, seq_len]
+         hidden_states, gate = projected_states.chunk(2, dim=1)
+-
+         if attention_mask is not None:
+             hidden_states = hidden_states * attention_mask.unsqueeze(1)
++        if input_states.is_cuda:
++            torch.cuda.synchronize()
++        times['gated_mlp'] = time.time() - t0
+ 
+         # 2. Convolution sequence transformation
+-        ssm_state = torch.zeros(
+-            (batch_size, self.intermediate_size, self.ssm_state_size),
+-            device=hidden_states.device, dtype=dtype
+-        )
+-        # hidden_states = self.act(self.conv1d(hidden_states)[..., :seq_len])     # [batch, intermediate_size, seq_len]
+-        hidden_states = causal_conv1d_fn(hidden_states, self.conv1d.weight, self.conv1d.bias, activation=self.activation)
+-
++        t1 = time.time()
++        ssm_state = torch.zeros((batch_size, self.intermediate_size, self.ssm_state_size),
++                                device=hidden_states.device, dtype=dtype)
++        hidden_states = self.act(self.conv1d(hidden_states)[..., :seq_len])
+         if attention_mask is not None:
+             hidden_states = hidden_states * attention_mask.unsqueeze(1)
++        if input_states.is_cuda:
++            torch.cuda.synchronize()
++        times['conv'] = time.time() - t1
+ 
+         # 3. State Space Model sequence transformation
+-        # 3.a. Selection:  [batch, seq_len, self.time_step_rank + self.ssm_state_size * 2]
++        t2 = time.time()
+         ssm_parameters = self.x_proj(hidden_states.transpose(1, 2))
+-
+         if world_size > 1:
+-            # print(f'[Rank {rank}] | Distributed op start')
+-
+-            dist.all_reduce(ssm_parameters)
+-
+-            # ssm_param_tensors = [torch.zeros_like(ssm_parameters) for _ in range(world_size)]
+-            # dist.all_gather(ssm_param_tensors, ssm_parameters)
+-            # ssm_parameters = torch.zeros_like(ssm_parameters)
+-            # for t in ssm_param_tensors:
+-            #     ssm_parameters += t
+-
+-            # print(f'[Rank {rank}] | Distributed op successful!', ssm_parameters.shape)
+-        
+-        time_step, B, C = torch.split(
+-            ssm_parameters, [self.time_step_rank, self.ssm_state_size, self.ssm_state_size], dim=-1
+-        )
++            torch.distributed.all_reduce(ssm_parameters)
+ 
+-        discrete_time_step = self.dt_proj(time_step)                                    # [batch, seq_len, intermediate_size]
+-        discrete_time_step = nn.functional.softplus(discrete_time_step).transpose(1, 2) # [batch, intermediate_size, seq_len]
++        time_step, B, C = torch.split(ssm_parameters, [self.time_step_rank, self.ssm_state_size, self.ssm_state_size], dim=-1)
++        discrete_time_step = nn.functional.softplus(self.dt_proj(time_step)).transpose(1, 2)
+ 
+-        # 3.b. Discretization: B and C to [batch, seq_len, intermediate_size, ssm_state_size] (SRAM)
+-        A = -torch.exp(self.A_log.float())                                              # [intermediate_size, ssm_state_size]
+-        discrete_A = torch.exp(A[None, :, None, :] * discrete_time_step[:, :, :, None]) # [batch, intermediate_size, seq_len, ssm_state_size]
+-        discrete_B = discrete_time_step[:, :, :, None] * B[:, None, :, :].float()       # [batch, intermediate_size, seq_len, ssm_state_size]
+-        deltaB_u = discrete_B * hidden_states[:, :, :, None].float()
++        A = -torch.exp(self.A_log.to(dtype=dtype))
++        discrete_A = torch.exp(A[None, :, None, :] * discrete_time_step[:, :, :, None])
++        discrete_B = discrete_time_step[:, :, :, None] * B[:, None, :, :].to(dtype=dtype)
++        deltaB_u = discrete_B * hidden_states[:, :, :, None].to(dtype=dtype)
++        if input_states.is_cuda:
++            torch.cuda.synchronize()
++        times['ssm_setup'] = time.time() - t2
+ 
+-        # 3.c perform the recurrence y ← SSM(A, B, C)(x)
++        # 3.c recurrence
++        t3 = time.time()
+         scan_outputs = []
+         for i in range(seq_len):
+-            ssm_state = discrete_A[:, :, i, :] * ssm_state + deltaB_u[:, :, i, :]      # [batch, intermediade_size, ssm_state]
+-            scan_output = torch.matmul(ssm_state.to(dtype), C[:, i, :].unsqueeze(-1))  # [batch, intermediade_size, 1]
++            ssm_state = discrete_A[:, :, i, :] * ssm_state + deltaB_u[:, :, i, :]
++            scan_output = torch.matmul(ssm_state.to(dtype), C[:, i, :].unsqueeze(-1))
+             scan_outputs.append(scan_output[:, :, 0])
+-        scan_output = torch.stack(scan_outputs, dim=-1)                                # [batch, seq_len, intermediade_size]
++        scan_output = torch.stack(scan_outputs, dim=-1)
+         scan_output = scan_output + (hidden_states * self.D[None, :, None])
+-        scan_output = (scan_output * self.act(gate))
++        scan_output = scan_output * self.act(gate)
++        if input_states.is_cuda:
++            torch.cuda.synchronize()
++        times['ssm_recurrence'] = time.time() - t3
+ 
+         # 4. Final linear projection
+-        contextualized_states = self.out_proj(scan_output.transpose(1, 2))  # [batch, seq_len, hidden_size]
++        t4 = time.time()
++        contextualized_states = self.out_proj(scan_output.transpose(1, 2))
++        if input_states.is_cuda:
++            torch.cuda.synchronize()
++        times['out_proj'] = time.time() - t4
++
++        print(f"[slow_forward timing] {times}")
+         return contextualized_states
+-    # fmt: on
+ 
+     def forward(
+         self,
+@@ -158,7 +164,10 @@ class MambaMixer(nn.Module):
+         cache_position: Optional[Any] = None,  # For compatability (NOT USING CACHE!!)
+         attention_mask: Optional[torch.LongTensor] = None,
+     ):
+-        return self.slow_forward(hidden_states, attention_mask)
++        t0 = time.time()
++        tmp = self.slow_forward(hidden_states, attention_mask)
++        print("Forward pass took", time.time() - t0)
++        return tmp
+ 
+ class MambaBlock(nn.Module):
+     def __init__(self, config: MambaConfig, layer_idx: int = -1):
+@@ -183,9 +192,14 @@ class MambaBlock(nn.Module):
+         if self.residual_in_fp32:
+             residual = residual.to(torch.float32)
+ 
++        print(f"[block {self.layer_idx}] input: {hidden_states.shape}")
+         hidden_states = self.mixer(hidden_states, attention_mask=attention_mask)
++        print(f"hidden_states: {hidden_states.shape}")
+         if rank == 0:
++            print(f'[Rank {rank}] | Completed mixer in block {self.layer_idx}')
+             hidden_states = residual + hidden_states
++            print(f'[Rank {rank}] | Completed residual in block {self.layer_idx}')
++        print(f'[Rank {rank}] | Completed block {self.layer_idx}')
+         return hidden_states
+ 
+ @dataclass
+@@ -275,11 +289,14 @@ class MambaModel(MambaPreTrainedModel):
+     def __init__(self, config):
+         super().__init__(config)
+ 
+-        # if not dist.is_initialized() or not dist.is_nccl_available():
+-        #     print('No distributed setup detected.')
++        if not dist.is_initialized() or not dist.is_nccl_available():
++            print('No distributed setup detected.')
++            self.dist = None
+ 
++        print("Initializing MambaModel")
+         self.embeddings = nn.Embedding(config.vocab_size, config.hidden_size)
+         self.layers = nn.ModuleList([MambaBlock(config, layer_idx=idx) for idx in range(config.num_hidden_layers)])
++        print("MambaModel initialized")
+ 
+         self.gradient_checkpointing = False
+         self.norm_f = MambaRMSNorm(config.hidden_size, eps=config.layer_norm_epsilon)
+@@ -287,7 +304,6 @@ class MambaModel(MambaPreTrainedModel):
+         self._register_load_state_dict_pre_hook(self.load_hook)
+         self.post_init()
+ 
+-
+     def load_hook(self, state_dict, prefix, *args):
+         for k in state_dict:
+             if "embedding." in k:
+diff --git a/quantize/benchmark.py b/quantize/benchmark.py
+index 7062c6e..a0e3830 100644
+--- a/quantize/benchmark.py
++++ b/quantize/benchmark.py
+@@ -11,10 +11,10 @@ from time import perf_counter
+ 
+ # Parameters
+ # List of (batch_size, seq_len) tuples
+-BENCHMARK_INPUTS = [(17, 128)]
++BENCHMARK_INPUTS = [(8, 64)]
+ N_GPUS_LIST = [4]
+ EMBEDDING_SIZE = 2560
+-METHODS = ["TP"]            # Array of any of "DP", "TP", "HP"
++METHODS = ["TP"]            # Array of any of "DP", "TP", "HP", "ORIGINAL"
+ DTYPE = "float32"        # "float32", "float16", "bfloat16", "int8"
+ COMM_DTYPE = "float16"    # "float32", "float16"
+ OUTPUT_FILE = "mamba_results/max_batches_40G_benchmark.csv"
+@@ -67,9 +67,10 @@ def sanity_check(server: InferenceServer):
+   print(f"Sanity check passed: {ratio:.2%} (took {time:.2f} seconds)")
+ 
+ def main():
++  torch.manual_seed(42) 
+   ensure_output_file(OUTPUT_FILE)
+   existing = load_existing_results(OUTPUT_FILE)
+-
++  
+   for method in METHODS:
+     for n_gpus in N_GPUS_LIST:
+       if method == "HP" and n_gpus < 4:
+@@ -80,6 +81,7 @@ def main():
+       server.prepare()
+       if not SKIP_SANITY_CHECK:
+         sanity_check(server)
++        continue
+       for batch_size, seq_len in BENCHMARK_INPUTS:
+         key = (method, n_gpus, batch_size, seq_len, EMBEDDING_SIZE, DTYPE, COMM_DTYPE)
+         runs = existing.count(key)
+diff --git a/quantize/mamba/mixer.py b/quantize/mamba/mixer.py
+index da43f89..f39055a 100644
+--- a/quantize/mamba/mixer.py
++++ b/quantize/mamba/mixer.py
+@@ -4,12 +4,15 @@ from time import perf_counter
+ import numpy as np
+ from torch import nn
+ import torch.distributed as dist
++from torch.profiler import profile, record_function, ProfilerActivity
+ from typing import Any, Optional, Tuple, Union
+ from dataclasses import dataclass
+ from transformers import MambaConfig
+ from transformers.activations import ACT2FN
+ from transformers.modeling_utils import PreTrainedModel
+ from transformers.utils import ModelOutput
++import pickle
++
+ # from causal_conv1d import causal_conv1d_fn
+ 
+ class MambaRMSNorm(nn.Module):
+@@ -124,11 +127,38 @@ class MambaMixer(nn.Module):
+             grp = self.config.group if hasattr(self.config, "group") else None
+             mixer_reduce_start = perf_counter()
+             # ssm_parameters = ssm_parameters.to(dtype=torch.float16)
+-            start = perf_counter()
+-            if self.config.quantize_dtype == "float16":
+-                dist.all_reduce(ssm_parameters.to(dtype=torch.float16), group=grp)
+-            else:
+-                dist.all_reduce(ssm_parameters, group=grp)
++
++            rank = dist.get_rank()
++
++            with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA], record_shapes=True) as prof:
++                with record_function("all_reduce"):
++                    if self.config.quantize_dtype == "float16":
++                        # Create temporary float16 tensor for communication
++                        temp_tensor = ssm_parameters.to(dtype=torch.float16)
++                        dist.all_reduce(temp_tensor, group=grp)
++                        # Copy back to original float32 tensor
++                        ssm_parameters.copy_(temp_tensor.to(dtype=torch.float32))
++                    else:
++                        # Do all_reduce directly in float32
++                        dist.all_reduce(ssm_parameters, group=grp)
++                        # After all_reduce, get latency in microseconds
++            
++            allreduce_latency = None
++            for evt in prof.key_averages():
++                if "all_reduce" in evt.key:
++                    allreduce_latency = evt.device_time  # already in microseconds
++            
++            # Save on rank 0
++            if rank == 0:
++                cpu_tensor = ssm_parameters.cpu()
++                filename = f"./data/output16/ssm_parameters_{self.layer_idx:02d}.pkl" \
++                    if self.config.quantize_dtype == "float16" \
++                    else f"./data/output32/ssm_parameters_{self.layer_idx:02d}.pkl"
++                with open(filename, "wb") as f:
++                    pickle.dump({"ssm_parameters": cpu_tensor, "allreduce_latency": allreduce_latency}, f)
++
++            # print(prof.key_averages().table(sort_by="cuda_time_total", row_limit=10))
++            
+             # print(f'Mixer All reduce took {perf_counter() - start} seconds')
+             self.config.benchmark["block"]["mixer_reduce"].append(perf_counter() - mixer_reduce_start)
+ 
+@@ -437,19 +467,50 @@ class MambaModel(MambaPreTrainedModel):
+ 
+                 block_reduce_start = perf_counter()
+                 layer_idx += 1
++
++
+                 if world_size > 1:
+-                    # print("ALL REDUCE INSIDE MODEL")
+                     grp = self.config.group if hasattr(self.config, "group") else None
+-                    # Block level quantized all-reduce affects accuracy
+-                    # if layer_idx > 15:
+-                    #     hidden_states = hidden_states.to(dtype=torch.float16)
+-                    start = perf_counter()
+-                    if(self.config.quantize_dtype == "float16"):
+-                        dist.all_reduce(hidden_states.to(dtype=torch.float16), group=grp)
+-                    else:
+-                        dist.all_reduce(hidden_states, group=grp)
+-                    # print(f'Block {layer_idx} All reduce took {perf_counter() - start} seconds')
+-                    hidden_states = hidden_states.to(dtype=torch.float32)
++
++                    # Profile all_reduce latency
++                    with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA], record_shapes=True) as prof:
++                        with record_function("all_reduce_hidden"):
++                            if self.config.quantize_dtype == "float16":
++                                temp_tensor = hidden_states.to(dtype=torch.float16)
++                                dist.all_reduce(temp_tensor, group=grp)
++                                hidden_states.copy_(temp_tensor.to(dtype=torch.float32))
++                            else:
++                                dist.all_reduce(hidden_states, group=grp)
++
++                    # Get latency in microseconds
++                    allreduce_latency = None
++                    for evt in prof.key_averages():
++                        if "all_reduce_hidden" in evt.key:
++                            allreduce_latency = evt.device_time  # μs
++
++                    # Save on rank 0
++                    if rank == 0:
++                        cpu_tensor = hidden_states.cpu()
++                        filename = f"./data/output16/hidden_layer_{layer_idx:02d}.pkl" \
++                            if self.config.quantize_dtype == "float16" \
++                            else f"./data/output32/hidden_layer_{layer_idx:02d}.pkl"
++                        with open(filename, "wb") as f:
++                            pickle.dump({"hidden_states": cpu_tensor, "allreduce_latency": allreduce_latency}, f)
++
++                # if world_size > 1:
++                #     # print("ALL REDUCE INSIDE MODEL")
++                #     grp = self.config.group if hasattr(self.config, "group") else None
++                #     # Block level quantized all-reduce affects accuracy
++                #     # if layer_idx > 15:
++                #     #     hidden_states = hidden_states.to(dtype=torch.float16)
++                #     # start = perf_counter()
++                #     if(self.config.quantize_dtype == "float16"):
++                #         dist.all_reduce(hidden_states.to(dtype=torch.float16), group=grp)
++                #     else:
++                #         dist.all_reduce(hidden_states, group=grp)
++
++                #     # print(f'Block {layer_idx} All reduce took {perf_counter() - start} seconds')
++                #     hidden_states = hidden_states.to(dtype=torch.float32)
+                 block_end = perf_counter()
+                 self.config.benchmark["block_reduce"].append(block_end - block_reduce_start)
+                 self.config.benchmark["block"]["_total"].append(block_end - block_start)
+diff --git a/quantize/mamba_results/max_batches_40G.csv b/quantize/mamba_results/max_batches_40G.csv
+index c613eb5..5c68be0 100644
+--- a/quantize/mamba_results/max_batches_40G.csv
++++ b/quantize/mamba_results/max_batches_40G.csv
+@@ -1,16 +1 @@
+ timestamp,method,n_gpus,seq_len,embedding_size,dtype,max_batch
+-2025-10-07T07:10:29.953532,DP,1,256,2560,float32,0
+-2025-10-07T07:14:22.959654,DP,1,256,2560,float32,0
+-2025-10-07T07:17:37.111095,DP,1,256,2560,float32,0
+-2025-10-07T07:24:26.540240,DP,1,256,2560,float32,0
+-2025-10-07T07:44:25.089164,DP,1,256,2560,float32,0
+-2025-10-07T07:47:01.623301,DP,1,1024,2560,float32,0
+-2025-10-07T07:48:31.292570,DP,1,512,2560,float32,0
+-2025-10-07T07:50:13.183093,DP,1,256,2560,float32,0
+-2025-10-09T22:09:23.477837,DP,4,256,2560,float32,25
+-2025-10-09T22:12:10.756125,DP,2,256,2560,float32,50
+-2025-10-09T22:40:57.121063,DP,2,256,2560,float32,2
+-2025-10-09T22:48:32.886798,DP,2,128,2560,float32,6
+-2025-10-09T22:56:45.960296,DP,2,128,2560,float32,6
+-2025-10-09T23:09:48.479568,DP,2,128,2560,float32,6
+-2025-10-09T23:11:59.182340,TP,2,128,2560,float32,7
+diff --git a/quantize/mamba_results/max_batches_40G_benchmark.csv b/quantize/mamba_results/max_batches_40G_benchmark.csv
+index ce0b2d4..4b228ee 100644
+--- a/quantize/mamba_results/max_batches_40G_benchmark.csv
++++ b/quantize/mamba_results/max_batches_40G_benchmark.csv
+@@ -1,16 +1,3 @@
+ timestamp,method,n_gpus,batch_size,seq_len,embedding_size,dtype,comm_dtype,time
+-2025-10-10T17:23:34.954273,DP,1,4,64,2560,float32,float32,7.095494738779962
+-2025-10-10T17:24:17.580363,DP,2,4,64,2560,float32,float32,10.815262029878795
+-2025-10-10T17:25:19.189717,DP,4,4,64,2560,float32,float32,22.09837500937283
+-2025-10-10T17:38:49.684623,DP,1,4,64,2560,float32,float32,7.162577315233648
+-2025-10-10T17:39:32.272416,DP,2,4,64,2560,float32,float32,10.46394045650959
+-2025-10-10T17:40:33.260991,DP,4,4,64,2560,float32,float32,22.272382954135537
+-2025-10-10T17:52:19.409190,DP,1,4,64,2560,float32,float32,7.17225038446486
+-2025-10-10T17:53:01.917595,DP,2,4,64,2560,float32,float32,10.553259124048054
+-2025-10-10T17:54:02.735870,DP,4,4,64,2560,float32,float32,22.167624260298908
+-2025-10-10T18:07:42.569664,TP,1,4,64,2560,float32,float32,5.6940178675577044
+-2025-10-10T18:08:41.500930,TP,2,4,64,2560,float32,float32,10.534729261882603
+-2025-10-10T18:09:53.392061,TP,4,4,64,2560,float32,float32,20.313983250409365
+-2025-10-10T18:11:37.455181,HP,4,4,64,2560,float32,float32,20.653348254971206
+-2025-10-10T18:28:11.178436,DP,4,4,64,2560,float32,float16,18.29917423427105
+-2025-10-10T21:37:22.278780,TP,4,17,128,2560,float32,float16,inf
++2025-10-27T01:01:19.922545,TP,4,8,64,2560,float32,float16,30.65095149818808
++2025-10-27T01:02:39.516752,DP,4,8,64,2560,float32,float16,27.113497173413634
+diff --git a/quantize/mamba_server.py b/quantize/mamba_server.py
+index 9c4a3c4..c24d085 100644
+--- a/quantize/mamba_server.py
++++ b/quantize/mamba_server.py
+@@ -39,6 +39,8 @@ def server_factory(method: str, n_gpus: int) -> InferenceServer:
+       return MambaTPServer(n_gpus)
+     case "HP":
+       return MambaHPServer(n_gpus)
++    case "ORIGINAL":
++      return MambaOriginalServer(n_gpus)
+     case _:
+       raise ValueError(f"Invalid method: {method}")
+ 
+@@ -84,7 +86,7 @@ class MambaDPServer(InferenceServer):
+     slice_end = slice_start + inp.size(0)
+     logger.info(f"Slice {slice_start}:{slice_end}")
+     output[slice_start:slice_end] = out.cpu()
+-    
++
+ # TODO: Fix another worker spawned (taking minimal amount of memory)
+ class MambaTPServer(InferenceServer):
+   def load_models(self) -> list[nn.Module]:
+@@ -111,7 +113,7 @@ class MambaTPServer(InferenceServer):
+         output[:] = out.cpu()
+     finally:
+       cleanup()
+-  
++
+ class MambaHPServer(InferenceServer):
+   """
+   Hybrid Parallelism Server - combination of Data and Tensor Parallelism
+@@ -157,3 +159,27 @@ class MambaHPServer(InferenceServer):
+         output[world//2:] = out.cpu()
+     finally:
+       cleanup()
++
++class MambaOriginalServer(InferenceServer):
++    """Server for the untouched Mamba model (no parallelism)."""
++
++    def load_models(self):
++        # Load the pretrained full model once
++        self.model = MambaModel.from_pretrained("state-spaces/mamba-2.8b-hf").eval()
++        # Move to first GPU if available
++        device = torch.device('cuda:0' if torch.cuda.is_available() else 'cpu')
++        self.model.to(device)
++        return [self.model]
++
++    def split_input(self, input_embeds: torch.Tensor):
++        # No splitting needed; return as-is
++        return [input_embeds]
++
++    @staticmethod
++    def _infer(logger, rank, models, split_input_embeds, output):
++        # Just forward pass with the single model
++        model = models[0]  # only one model
++        inp = split_input_embeds[0]
++        device = next(model.parameters()).device
++        out = model(inputs_embeds=inp.to(device)).last_hidden_state.detach()
++        output[:] = out.cpu()
+\ No newline at end of file

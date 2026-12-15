@@ -1,0 +1,204 @@
+{
+  "model": "ai21labs/Jamba-v0.1",
+  "checkpoint_revision": "9efd11575ba791d9e3d25d4c8b670e78506b2df7",
+  "dtype": "bfloat16",
+  "hardware": "4 x NVIDIA RTX A6000",
+  "method": "Full-vocabulary raw logits over three prompts with identical fixed continuations. Warm results use a second request with prefix caching enabled.",
+  "prompt_lengths": [
+    5,
+    6,
+    2208
+  ],
+  "fixed_continuation_token_ids": [
+    [
+      13944,
+      62959,
+      2173,
+      1865,
+      1808,
+      6179
+    ],
+    [
+      1954,
+      2671,
+      1837,
+      1808,
+      9969,
+      1954
+    ],
+    [
+      1885,
+      5008,
+      1865,
+      1801,
+      6841,
+      2639
+    ]
+  ],
+  "reference_runs": {
+    "tp4-eager": {
+      "cached_tokens": {
+        "cold": [
+          0,
+          0,
+          0
+        ],
+        "warm": [
+          0,
+          0,
+          2048
+        ]
+      },
+      "warm_vs_cold": {
+        "logits_rmse": 0.4012396405924698,
+        "relative_rmse": 0.10078751108975131,
+        "max_absolute_error": 6.15625,
+        "top_tokens_matched": 17,
+        "token_positions": 18,
+        "vocabulary_size": 65536
+      }
+    },
+    "tp4-graphs": {
+      "cached_tokens": {
+        "cold": [
+          0,
+          0,
+          0
+        ],
+        "warm": [
+          0,
+          0,
+          2048
+        ]
+      },
+      "warm_vs_cold": {
+        "logits_rmse": 0.12021716061586296,
+        "relative_rmse": 0.030202610020636275,
+        "max_absolute_error": 1.375,
+        "top_tokens_matched": 17,
+        "token_positions": 18,
+        "vocabulary_size": 65536
+      }
+    }
+  },
+  "runs": {
+    "split-eager": {
+      "reference": "tp4-eager",
+      "cache_layout": [
+        {
+          "rank": 0,
+          "attention_layers": 4,
+          "mamba_layers": 0
+        },
+        {
+          "rank": 1,
+          "attention_layers": 4,
+          "mamba_layers": 0
+        },
+        {
+          "rank": 2,
+          "attention_layers": 4,
+          "mamba_layers": 28
+        },
+        {
+          "rank": 3,
+          "attention_layers": 4,
+          "mamba_layers": 28
+        }
+      ],
+      "cold": {
+        "logits_rmse": 0.32613914809937505,
+        "relative_rmse": 0.08192299484001857,
+        "max_absolute_error": 2.470703125,
+        "top_tokens_matched": 18,
+        "token_positions": 18,
+        "vocabulary_size": 65536,
+        "cached_tokens": [
+          0,
+          0,
+          0
+        ]
+      },
+      "warm": {
+        "logits_rmse": 0.4323249202812761,
+        "relative_rmse": 0.10839689837741967,
+        "max_absolute_error": 6.46875,
+        "top_tokens_matched": 17,
+        "token_positions": 18,
+        "vocabulary_size": 65536,
+        "cached_tokens": [
+          0,
+          0,
+          2048
+        ]
+      },
+      "warm_vs_cold": {
+        "logits_rmse": 0.2892809715872348,
+        "relative_rmse": 0.07243156226233648,
+        "max_absolute_error": 2.6962890625,
+        "top_tokens_matched": 18,
+        "token_positions": 18,
+        "vocabulary_size": 65536
+      }
+    },
+    "split-graphs": {
+      "reference": "tp4-graphs",
+      "cache_layout": [
+        {
+          "rank": 0,
+          "attention_layers": 4,
+          "mamba_layers": 0
+        },
+        {
+          "rank": 1,
+          "attention_layers": 4,
+          "mamba_layers": 0
+        },
+        {
+          "rank": 2,
+          "attention_layers": 4,
+          "mamba_layers": 28
+        },
+        {
+          "rank": 3,
+          "attention_layers": 4,
+          "mamba_layers": 28
+        }
+      ],
+      "cold": {
+        "logits_rmse": 0.257779911871443,
+        "relative_rmse": 0.0647630181042543,
+        "max_absolute_error": 3.65625,
+        "top_tokens_matched": 18,
+        "token_positions": 18,
+        "vocabulary_size": 65536,
+        "cached_tokens": [
+          0,
+          0,
+          0
+        ]
+      },
+      "warm": {
+        "logits_rmse": 0.26866051272829855,
+        "relative_rmse": 0.06730923022971748,
+        "max_absolute_error": 4.5625,
+        "top_tokens_matched": 17,
+        "token_positions": 18,
+        "vocabulary_size": 65536,
+        "cached_tokens": [
+          0,
+          0,
+          2048
+        ]
+      },
+      "warm_vs_cold": {
+        "logits_rmse": 0.0985481108029279,
+        "relative_rmse": 0.02468821844908133,
+        "max_absolute_error": 0.75,
+        "top_tokens_matched": 18,
+        "token_positions": 18,
+        "vocabulary_size": 65536
+      }
+    }
+  }
+}

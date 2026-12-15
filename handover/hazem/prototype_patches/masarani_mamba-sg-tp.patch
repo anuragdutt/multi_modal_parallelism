@@ -1,0 +1,59 @@
+diff --git a/model/send_recv/mamba_gate_modeling.py b/model/send_recv/mamba_gate_modeling.py
+index 0d313ef..42b06f7 100644
+--- a/model/send_recv/mamba_gate_modeling.py
++++ b/model/send_recv/mamba_gate_modeling.py
+@@ -209,8 +209,6 @@ class MambaMixer(nn.Module):
+         gate = self.act(gate)
+         gate = gate.contiguous()
+ 
+-        in_proj_weights = self.in_proj.weight  
+-
+         scan_output = torch.ones(batch_size, self.local_intermediate_size, seq_len).to(self.config.device)
+         if dist.is_initialized():
+ 
+@@ -228,12 +226,10 @@ class MambaMixer(nn.Module):
+                 # print(f"Layer number: {self.layer_idx}, From gate rank {self.rank}. Send gate to rank {ssm_rank}, from {start} to end {end}, size is {gate[:,start:end,:].size()}")
+                 dist.isend(gate[:,start:end,:].contiguous(), dst=ssm_rank)
+ 
+-        set_seed(42)
+-
+         scan_output = scan_output * gate
+ 
+         # 4. Final linear projection
+-        contextualized_states = self.out_proj(scan_output.transpose(1, 2))  # [batch, seq_len, hidden_size]
++        contextualized_states = self.out_proj(gate.transpose(1, 2))  # [batch, seq_len, hidden_size]
+         return contextualized_states
+     # fmt: on
+ 
+diff --git a/model/send_recv/mamba_ssm_modeling.py b/model/send_recv/mamba_ssm_modeling.py
+index 92e74c4..644a47d 100644
+--- a/model/send_recv/mamba_ssm_modeling.py
++++ b/model/send_recv/mamba_ssm_modeling.py
+@@ -224,7 +224,7 @@ class MambaMixer(nn.Module):
+ 
+     # fmt: off
+     def slow_forward(self, input_states, cache_params: MambaCache_SSM | None=None, cache_position:torch.LongTensor | None=None, attention_mask: torch.LongTensor | None = None, counter = None):
+-
++        print(f"Layer forward: {self.layer_idx}")
+         batch_size, seq_len, _ = input_states.shape
+         dtype = input_states.dtype
+         
+diff --git a/run_3.py b/run_3.py
+index df056a9..f22e45f 100644
+--- a/run_3.py
++++ b/run_3.py
+@@ -223,11 +223,11 @@ if __name__ == "__main__":
+     parser = argparse.ArgumentParser(description="Run Mamba models on multiple GPUs")
+     parser.add_argument("-batch_size", type=int, default=8, help="Batch size")
+     parser.add_argument("-seq_len", type=int, default=1024, help="Sequence length")
+-    parser.add_argument("-num_iter", type=int, default=10, help="number of iterations")
++    parser.add_argument("-num_iter", type=int, default=1, help="number of iterations")
+     args = parser.parse_args()
+ 
+-    input_ids = torch.randint(0, 50280, (args.batch_size, args.seq_len))
+-    torch.save(input_ids, "./input/input_ids_3.pt")
++    # input_ids = torch.randint(0, 50280, (args.batch_size, args.seq_len))
++    # torch.save(input_ids, "./input/input_ids_3.pt")
+ 
+     world_size = 4
+     

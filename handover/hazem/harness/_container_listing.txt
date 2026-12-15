@@ -1,0 +1,38 @@
+/tmp/jamba-sg-validation
+/tmp/jamba-sg-validation/moe-original.abi3.so
+/tmp/jamba-sg-validation/split-graphs.pt
+/tmp/jamba-sg-validation/jamba_moe_compat.py
+/tmp/jamba-sg-validation/tp4-graphs.pt
+/tmp/jamba-sg-validation/compare.py
+/tmp/jamba-sg-validation/split-eager.log
+/tmp/jamba-sg-validation/jamba_cache_inspector.py
+/tmp/jamba-sg-validation/tp4-graphs.log
+/tmp/jamba-sg-validation/__pycache__
+/tmp/jamba-sg-validation/__pycache__/compare.cpython-312.pyc
+/tmp/jamba-sg-validation/__pycache__/jamba_moe_compat.cpython-312.pyc
+/tmp/jamba-sg-validation/__pycache__/jamba_cache_inspector.cpython-312.pyc
+/tmp/jamba-sg-validation/tp4-eager.log
+/tmp/jamba-sg-validation/run.py
+/tmp/jamba-sg-validation/split-eager.pt
+/tmp/jamba-sg-validation/split-graphs.log
+/tmp/jamba-sg-validation/jamba_moe_compat-0.0.dist-info
+/tmp/jamba-sg-validation/jamba_moe_compat-0.0.dist-info/entry_points.txt
+/tmp/jamba-sg-validation/tp4-eager.pt
+
+== biggest files:
+371958128 /tmp/jamba-sg-validation/moe-original.abi3.so
+9446093 /tmp/jamba-sg-validation/split-graphs.pt
+9446085 /tmp/jamba-sg-validation/split-eager.pt
+9446077 /tmp/jamba-sg-validation/tp4-graphs.pt
+9446069 /tmp/jamba-sg-validation/tp4-eager.pt
+40644 /tmp/jamba-sg-validation/tp4-graphs.log
+40098 /tmp/jamba-sg-validation/split-graphs.log
+34545 /tmp/jamba-sg-validation/tp4-eager.log
+
+== file types by extension:
+      4 py
+      4 pt
+      4 log
+      3 pyc
+      1 txt
+      1 so

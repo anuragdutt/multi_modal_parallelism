@@ -1,0 +1,45 @@
+{
+  "id": "cmpl-b3cec8e8a273783b",
+  "object": "text_completion",
+  "created": 1795331681,
+  "model": "state-spaces/mamba-2.8b-hf",
+  "choices": [
+    {
+      "index": 0,
+      "text": " Berlin",
+      "logprobs": null,
+      "finish_reason": "length",
+      "stop_reason": null,
+      "token_ids": [
+        12911
+      ],
+      "prompt_logprobs": null,
+      "prompt_token_ids": [
+        510,
+        5347,
+        273,
+        6181,
+        310,
+        7785,
+        15,
+        380,
+        5347,
+        273,
+        6176,
+        310
+      ],
+      "routed_experts": null
+    }
+  ],
+  "service_tier": null,
+  "system_fingerprint": "vllm-0.1.dev18776+g3034c8d38-tp2-nohash",
+  "usage": {
+    "prompt_tokens": 12,
+    "total_tokens": 13,
+    "completion_tokens": 1,
+    "prompt_tokens_details": null
+  },
+  "kv_transfer_params": null,
+  "ec_transfer_params": null,
+  "metrics": null
+}

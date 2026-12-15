@@ -1,0 +1,189 @@
+diff --git a/benchmark/benchmark_tp.py b/benchmark/benchmark_tp.py
+index ff9c743..ac47eae 100644
+--- a/benchmark/benchmark_tp.py
++++ b/benchmark/benchmark_tp.py
+@@ -20,7 +20,7 @@ if __name__ == "__main__":  # <- MUST be here
+     N_ITER = args.n_iter
+ 
+     method = "TP"
+-    n_gpus = 2
++    n_gpus = 4
+ 
+     # Load pre-generated input if exists, else create dummy input
+     input_file = Path("input/benchmark_input.pt")
+@@ -39,6 +39,6 @@ if __name__ == "__main__":  # <- MUST be here
+     split_input_embeds = server.split_input(input_embeds)
+ 
+     # Measure latency and log each cycle with OOM handling
+-    log_file = LOG_DIR / "tp_latency.log"
+-    for i in range(N_ITER):
+-        out = server.infer(input_embeds, counter = i)  # only inference
+\ No newline at end of file
++    log_file = LOG_DIR / "hp_latency.log"
++    # for i in range(N_ITER):
++    out = server.infer(input_embeds, counter = N_ITER)  # only inference
+\ No newline at end of file
+diff --git a/models/mamba_tp/mamba/mixer.py b/models/mamba_tp/mamba/mixer.py
+index 33102d1..bf8d8d2 100644
+--- a/models/mamba_tp/mamba/mixer.py
++++ b/models/mamba_tp/mamba/mixer.py
+@@ -18,7 +18,7 @@ import os
+ # Create log directory
+ log_dir = "logs"
+ os.makedirs(log_dir, exist_ok=True)
+-log_file = os.path.join(log_dir, "tp_latency.log")
++log_file = os.path.join(log_dir, "hp_latency.log")
+ 
+ # Configure logging
+ logging.basicConfig(
+@@ -115,6 +115,8 @@ class MambaMixer(nn.Module):
+         benchmark["in_proj"].append(perf_counter() - in_proj_start)
+         hidden_states, gate = projected_states.chunk(2, dim=1)
+ 
++        torch.save(hidden_states, f"log/orig/hidden/hidden_{self.layer_idx}.pt")
++
+         if attention_mask is not None:
+             hidden_states = hidden_states * attention_mask.unsqueeze(1)
+ 
+@@ -424,34 +426,22 @@ class MambaModel(MambaPreTrainedModel):
+         
+         world_size = self.config.world_size if hasattr(self.config, 'world_size') else 1
+         rank = self.config.rank if hasattr(self.config, 'rank') else 0
+-
+-        #* TEST START
+-        # for block in self.layers[:1]:
+-        #     hidden_states = block(hidden_states)
+-        #     if world_size > 1:
+-        #         dist.all_reduce(hidden_states)
+-        # return MambaOutput(
+-        #     last_hidden_state=hidden_states,
+-        #     cache_params=cache_params if use_cache else None,
+-        #     hidden_states=all_hidden_states,
+-        # )
+-        #* TEST ENDS
+     
+         batch_size, seq_len, _ = inputs_embeds.shape
+         
+-        start_event = torch.cuda.Event(enable_timing=True)
+-        end_event = torch.cuda.Event(enable_timing=True)
+-        # record start
+-        start_event.record()
++
++        dist.barrier()
++        torch.cuda.synchronize()
++
++        start_timer_counter = perf_counter() 
+ 
+         layer_idx = 0
+-        for mixer_block in self.layers:
++        for mixer_block in self.layers: 
+             if self.gradient_checkpointing and self.training:
+                 hidden_states = self._gradient_checkpointing_func(
+                     mixer_block.__call__, hidden_states, cache_params, cache_position, attention_mask
+                 )
+             else:
+-                block_start = perf_counter()
+                 hidden_states = mixer_block(
+                     hidden_states,
+                     # cache_params=cache_params,
+@@ -460,41 +450,24 @@ class MambaModel(MambaPreTrainedModel):
+                 )
+ 
+                 layer_idx += 1
+-                block_reduce_start = perf_counter()
+                 if world_size > 1:
+-                    # print("ALL REDUCE INSIDE MODEL")
+                     grp = self.config.group if hasattr(self.config, "group") else None
+-                    # Block level quantized all-reduce affects accuracy
+-                    # if layer_idx > 15:
+-                    #     hidden_states = hidden_states.to(dtype=torch.float16)
+-                    start = perf_counter()
+                     dist.all_reduce(hidden_states, group=grp)
+-                    # print(f'Block {layer_idx} All reduce took {perf_counter() - start} seconds')
+-                    # hidden_states = hidden_states.to(dtype=torch.float32)
+-                block_end = perf_counter()
+-                self.config.benchmark["block_reduce"].append(block_end - block_reduce_start)
+-                self.config.benchmark["block"]["_total"].append(block_end - block_start)
+ 
+             if output_hidden_states:
+                 all_hidden_states = all_hidden_states + (hidden_states,)
+ 
+-            # print(f'[Rank {rank}] | Completed block {mixer_block.layer_idx}')
+-        fnorm_start = perf_counter()
+         hidden_states = self.norm_f(hidden_states)
+-        # record end
+-        end_event.record()
+ 
+-        # wait for GPU to finish all work
++        if output_hidden_states:
++            all_hidden_states = all_hidden_states + (hidden_states,)
++
+         torch.cuda.synchronize()
+-        
+-        # compute elapsed time
+-        elapsed_ms = start_event.elapsed_time(end_event)
+-        logging.info(f"{batch_size}/{seq_len}/{rank}/{counter}/{elapsed_ms}")
++        end_timer_counter = perf_counter()
+ 
+-        self.config.benchmark["fnorm"].append(perf_counter() - fnorm_start)
++        dist.barrier()
+ 
+-        if output_hidden_states:
+-            all_hidden_states = all_hidden_states + (hidden_states,)
++        logging.info(f"HP, {batch_size}, {seq_len}, {rank}, {counter}, {start_timer_counter}, {end_timer_counter}")
+ 
+         if not return_dict:
+             return tuple(v for v in [hidden_states, cache_params, all_hidden_states] if v is not None)
+diff --git a/models/mamba_tp/mamba_server.py b/models/mamba_tp/mamba_server.py
+index c4c8a7b..8eeaae2 100644
+--- a/models/mamba_tp/mamba_server.py
++++ b/models/mamba_tp/mamba_server.py
+@@ -7,6 +7,7 @@ from models.mamba_tp.mamba.mixer import MambaModel
+ from models.mamba_tp.mamba.weight_split import synchronize_weights
+ from models.mamba_tp.inference_server import InferenceServer, ThreadLogger, OOMException
+ import copy
++import time
+ 
+ devices = ["cuda:3", "cuda:2", "cuda:1", "cuda:0"]
+ 
+@@ -125,7 +126,8 @@ class MambaTPServer(InferenceServer):
+   def _infer(logger: ThreadLogger, rank: int, world: int, model: nn.Module, split_input: torch.Tensor, output: torch.Tensor, counter: int) -> None:
+     device = torch.device(devices[rank])
+     dist.init_process_group(backend='nccl', rank=rank, device_id=device)
+-    out = model(inputs_embeds=split_input, counter = counter).last_hidden_state.detach()
++    for i in range(counter):
++      out = model(inputs_embeds=split_input, counter = i).last_hidden_state.detach()
+     if rank == 0:
+       output[:] = out.cpu()
+   
+@@ -160,7 +162,7 @@ class MambaHPServer(InferenceServer):
+     return split_input_embeds
+   
+   @staticmethod
+-  def _infer(logger: ThreadLogger, rank: int, world: int, model: nn.Module, split_input: torch.Tensor, output: torch.Tensor) -> None:
++  def _infer(logger: ThreadLogger, rank: int, world: int, model: nn.Module, split_input: torch.Tensor, output: torch.Tensor, counter: int) -> None:
+     device = torch.device(devices[rank])
+     dist.init_process_group(backend='nccl', rank=rank, device_id=device)
+     # index at which we split into 2 TP groups
+@@ -170,10 +172,15 @@ class MambaHPServer(InferenceServer):
+     else:
+       model.config.group = dist.new_group(list(range(split_index, world))) # type: ignore
+ 
+-    out = model(inputs_embeds=split_input).last_hidden_state.detach()
++    for i in range(counter):
++      out = model(inputs_embeds=split_input, counter = i).last_hidden_state.detach()
++      if i < counter - 1:
++        del out
++      # time.sleep(4)
++
+     # DP from this batch
+-    batch = output.size(0) // 2
+-    if rank == 0:
+-      output[:batch] = out.cpu()
+-    elif rank == split_index:
+-      output[batch:] = out.cpu()
++    # batch = output.size(0) // 2
++    # if rank == 0:
++    #   output[:batch] = out.cpu()
++    # elif rank == split_index:
++    #   output[batch:] = out.cpu()

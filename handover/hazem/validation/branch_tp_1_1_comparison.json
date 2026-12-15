@@ -1,0 +1,33 @@
+{
+  "gate_tp": 1,
+  "ssm_tp": 1,
+  "seed": 42,
+  "tensor_shape": [
+    1,
+    50280
+  ],
+  "rmse": 0.1527162865046212,
+  "max_absolute_difference": 0.5,
+  "unsplit_token": 12911,
+  "split_token": 12911,
+  "http_completion_token_ids": [
+    12911
+  ],
+  "phases": {
+    "prefill": {
+      "prefill": 12,
+      "decode": 0,
+      "hidden_equal": true
+    },
+    "decode": {
+      "prefill": 0,
+      "decode": 1,
+      "hidden_equal": true
+    },
+    "mixed": {
+      "prefill": 12,
+      "decode": 1,
+      "hidden_equal": true
+    }
+  }
+}

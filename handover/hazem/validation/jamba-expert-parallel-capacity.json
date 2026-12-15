@@ -1,0 +1,598 @@
+{
+  "checkpoint": "ai21labs/Jamba-v0.1",
+  "revision": "9efd11575ba791d9e3d25d4c8b670e78506b2df7",
+  "hardware": "4 NVIDIA RTX A6000",
+  "dtype": "float32",
+  "tensor_parallel_size": 4,
+  "gate_size": 2,
+  "ssm_size": 2,
+  "expert_parallel_size_when_enabled": 4,
+  "kv_cache_budget_mib_per_gpu": 256,
+  "cpu_offload_gib_per_rank": 16,
+  "prompt_tokens": 128,
+  "decode_steps": 8,
+  "layouts": {
+    "fixed": {
+      "expert_parallelism_off": {
+        "model": "jamba",
+        "layout": "fixed",
+        "dtype": "float32",
+        "cpu_offload_gib_per_rank": 16,
+        "kv_mib_per_rank": 256,
+        "max_num_batched_tokens": 4096,
+        "max_num_seqs": 256,
+        "prompt_tokens": 128,
+        "decode_tokens": 8,
+        "cache": [
+          {
+            "ssm_layers": 0,
+            "attention_layers": 4,
+            "blocks": 204,
+            "bytes": 267386880,
+            "group_block_sizes": [
+              160,
+              136,
+              136,
+              136,
+              136,
+              136,
+              136,
+              136
+            ]
+          },
+          {
+            "ssm_layers": 0,
+            "attention_layers": 4,
+            "blocks": 204,
+            "bytes": 267386880,
+            "group_block_sizes": [
+              160,
+              136,
+              136,
+              136,
+              136,
+              136,
+              136,
+              136
+            ]
+          },
+          {
+            "ssm_layers": 28,
+            "attention_layers": 4,
+            "blocks": 204,
+            "bytes": 267386880,
+            "group_block_sizes": [
+              160,
+              136,
+              136,
+              136,
+              136,
+              136,
+              136,
+              136
+            ]
+          },
+          {
+            "ssm_layers": 28,
+            "attention_layers": 4,
+            "blocks": 204,
+            "bytes": 267386880,
+            "group_block_sizes": [
+              160,
+              136,
+              136,
+              136,
+              136,
+              136,
+              136,
+              136
+            ]
+          }
+        ],
+        "scheduler_block_count": 204,
+        "max_no_preemption_concurrency": 25,
+        "probes": [
+          {
+            "requests": 25,
+            "peak": 25,
+            "preemptions": 0,
+            "seconds": 26.018079765839502
+          },
+          {
+            "requests": 26,
+            "peak": 25,
+            "preemptions": 0,
+            "seconds": 39.83324734098278
+          }
+        ]
+      },
+      "expert_parallelism_on": {
+        "model": "jamba",
+        "layout": "fixed",
+        "dtype": "float32",
+        "enable_expert_parallel": true,
+        "cpu_offload_gib_per_rank": 16,
+        "kv_mib_per_rank": 256,
+        "max_num_batched_tokens": 4096,
+        "max_num_seqs": 256,
+        "prompt_tokens": 128,
+        "decode_tokens": 8,
+        "cache": [
+          {
+            "ssm_layers": 0,
+            "attention_layers": 4,
+            "blocks": 204,
+            "bytes": 267386880,
+            "group_block_sizes": [
+              160,
+              136,
+              136,
+              136,
+              136,
+              136,
+              136,
+              136
+            ],
+            "expert_parallel_rank": 0,
+            "expert_parallel_size": 4,
+            "expert_tensor_parallel_size": 1,
+            "local_expert_ids": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "moe_layers": 16,
+            "expert_down_weight_shape": [
+              4,
+              4096,
+              14336
+            ],
+            "cache_group_layers": [
+              4,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "ssm_layers": 0,
+            "attention_layers": 4,
+            "blocks": 204,
+            "bytes": 267386880,
+            "group_block_sizes": [
+              160,
+              136,
+              136,
+              136,
+              136,
+              136,
+              136,
+              136
+            ],
+            "expert_parallel_rank": 1,
+            "expert_parallel_size": 4,
+            "expert_tensor_parallel_size": 1,
+            "local_expert_ids": [
+              4,
+              5,
+              6,
+              7
+            ],
+            "moe_layers": 16,
+            "expert_down_weight_shape": [
+              4,
+              4096,
+              14336
+            ],
+            "cache_group_layers": [
+              4,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "ssm_layers": 28,
+            "attention_layers": 4,
+            "blocks": 204,
+            "bytes": 267386880,
+            "group_block_sizes": [
+              160,
+              136,
+              136,
+              136,
+              136,
+              136,
+              136,
+              136
+            ],
+            "expert_parallel_rank": 2,
+            "expert_parallel_size": 4,
+            "expert_tensor_parallel_size": 1,
+            "local_expert_ids": [
+              8,
+              9,
+              10,
+              11
+            ],
+            "moe_layers": 16,
+            "expert_down_weight_shape": [
+              4,
+              4096,
+              14336
+            ],
+            "cache_group_layers": [
+              4,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4
+            ]
+          },
+          {
+            "ssm_layers": 28,
+            "attention_layers": 4,
+            "blocks": 204,
+            "bytes": 267386880,
+            "group_block_sizes": [
+              160,
+              136,
+              136,
+              136,
+              136,
+              136,
+              136,
+              136
+            ],
+            "expert_parallel_rank": 3,
+            "expert_parallel_size": 4,
+            "expert_tensor_parallel_size": 1,
+            "local_expert_ids": [
+              12,
+              13,
+              14,
+              15
+            ],
+            "moe_layers": 16,
+            "expert_down_weight_shape": [
+              4,
+              4096,
+              14336
+            ],
+            "cache_group_layers": [
+              4,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4,
+              4
+            ]
+          }
+        ],
+        "scheduler_block_count": 204,
+        "max_no_preemption_concurrency": 25,
+        "probes": [
+          {
+            "requests": 25,
+            "peak": 25,
+            "preemptions": 0,
+            "seconds": 24.67629912099801
+          },
+          {
+            "requests": 26,
+            "peak": 25,
+            "preemptions": 0,
+            "seconds": 35.99805923993699
+          }
+        ]
+      },
+      "cache_block_change": 0,
+      "no_preemption_concurrency_change": 0
+    },
+    "rotated": {
+      "expert_parallelism_off": {
+        "model": "jamba",
+        "layout": "rotated",
+        "dtype": "float32",
+        "cpu_offload_gib_per_rank": 16,
+        "kv_mib_per_rank": 256,
+        "max_num_batched_tokens": 4096,
+        "max_num_seqs": 256,
+        "prompt_tokens": 128,
+        "decode_tokens": 8,
+        "cache": [
+          {
+            "ssm_layers": 14,
+            "attention_layers": 4,
+            "blocks": 204,
+            "bytes": 267386880,
+            "group_block_sizes": [
+              136,
+              136,
+              136,
+              136,
+              136,
+              136,
+              136,
+              160
+            ]
+          },
+          {
+            "ssm_layers": 14,
+            "attention_layers": 4,
+            "blocks": 204,
+            "bytes": 267386880,
+            "group_block_sizes": [
+              136,
+              136,
+              136,
+              136,
+              136,
+              136,
+              136,
+              160
+            ]
+          },
+          {
+            "ssm_layers": 14,
+            "attention_layers": 4,
+            "blocks": 204,
+            "bytes": 267386880,
+            "group_block_sizes": [
+              136,
+              136,
+              136,
+              136,
+              136,
+              136,
+              136,
+              160
+            ]
+          },
+          {
+            "ssm_layers": 14,
+            "attention_layers": 4,
+            "blocks": 204,
+            "bytes": 267386880,
+            "group_block_sizes": [
+              136,
+              136,
+              136,
+              136,
+              136,
+              136,
+              136,
+              160
+            ]
+          }
+        ],
+        "scheduler_block_count": 204,
+        "max_no_preemption_concurrency": 25,
+        "probes": [
+          {
+            "requests": 25,
+            "peak": 25,
+            "preemptions": 0,
+            "seconds": 24.209902924019843
+          },
+          {
+            "requests": 26,
+            "peak": 25,
+            "preemptions": 0,
+            "seconds": 36.080722257029265
+          }
+        ]
+      },
+      "expert_parallelism_on": {
+        "model": "jamba",
+        "layout": "rotated",
+        "dtype": "float32",
+        "enable_expert_parallel": true,
+        "cpu_offload_gib_per_rank": 16,
+        "kv_mib_per_rank": 256,
+        "max_num_batched_tokens": 4096,
+        "max_num_seqs": 256,
+        "prompt_tokens": 128,
+        "decode_tokens": 8,
+        "cache": [
+          {
+            "ssm_layers": 14,
+            "attention_layers": 4,
+            "blocks": 204,
+            "bytes": 267386880,
+            "group_block_sizes": [
+              136,
+              136,
+              136,
+              136,
+              136,
+              136,
+              136,
+              160
+            ],
+            "expert_parallel_rank": 0,
+            "expert_parallel_size": 4,
+            "expert_tensor_parallel_size": 1,
+            "local_expert_ids": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "moe_layers": 16,
+            "expert_down_weight_shape": [
+              4,
+              4096,
+              14336
+            ],
+            "cache_group_layers": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              4
+            ]
+          },
+          {
+            "ssm_layers": 14,
+            "attention_layers": 4,
+            "blocks": 204,
+            "bytes": 267386880,
+            "group_block_sizes": [
+              136,
+              136,
+              136,
+              136,
+              136,
+              136,
+              136,
+              160
+            ],
+            "expert_parallel_rank": 1,
+            "expert_parallel_size": 4,
+            "expert_tensor_parallel_size": 1,
+            "local_expert_ids": [
+              4,
+              5,
+              6,
+              7
+            ],
+            "moe_layers": 16,
+            "expert_down_weight_shape": [
+              4,
+              4096,
+              14336
+            ],
+            "cache_group_layers": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              4
+            ]
+          },
+          {
+            "ssm_layers": 14,
+            "attention_layers": 4,
+            "blocks": 204,
+            "bytes": 267386880,
+            "group_block_sizes": [
+              136,
+              136,
+              136,
+              136,
+              136,
+              136,
+              136,
+              160
+            ],
+            "expert_parallel_rank": 2,
+            "expert_parallel_size": 4,
+            "expert_tensor_parallel_size": 1,
+            "local_expert_ids": [
+              8,
+              9,
+              10,
+              11
+            ],
+            "moe_layers": 16,
+            "expert_down_weight_shape": [
+              4,
+              4096,
+              14336
+            ],
+            "cache_group_layers": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              4
+            ]
+          },
+          {
+            "ssm_layers": 14,
+            "attention_layers": 4,
+            "blocks": 204,
+            "bytes": 267386880,
+            "group_block_sizes": [
+              136,
+              136,
+              136,
+              136,
+              136,
+              136,
+              136,
+              160
+            ],
+            "expert_parallel_rank": 3,
+            "expert_parallel_size": 4,
+            "expert_tensor_parallel_size": 1,
+            "local_expert_ids": [
+              12,
+              13,
+              14,
+              15
+            ],
+            "moe_layers": 16,
+            "expert_down_weight_shape": [
+              4,
+              4096,
+              14336
+            ],
+            "cache_group_layers": [
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              2,
+              4
+            ]
+          }
+        ],
+        "scheduler_block_count": 204,
+        "max_no_preemption_concurrency": 25,
+        "probes": [
+          {
+            "requests": 25,
+            "peak": 25,
+            "preemptions": 0,
+            "seconds": 24.983252502046525
+          },
+          {
+            "requests": 26,
+            "peak": 25,
+            "preemptions": 0,
+            "seconds": 36.66051282011904
+          }
+        ]
+      },
+      "cache_block_change": 0,
+      "no_preemption_concurrency_change": 0
+    }
+  }
+}
