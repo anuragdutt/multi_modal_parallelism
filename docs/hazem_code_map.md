@@ -1,8 +1,7 @@
 # Code map: Hazem's SSM/gate split (`hazem/switch-ssm-gate`, 55ce7fb on upstream 3034c8d38)
 
 Second-pass reading, 2026-12-15. Sources: `handover/hazem/analysis/pass2_agent*_*.md` (file:line evidence lives there);
-first-pass reports `agent_A..D`; design record `docs/hazem_handover.md`. Status: sections 1.1-1.5, 2, 3, 4, 5 complete
-(agents 1, 2, 5, 6); section 1.6 (scheduler/runner/cache) fills from agent 3. Line numbers refer to the branch worktree unless marked (base).
+first-pass reports `agent_A..D`; design record `docs/hazem_handover.md`. Status: complete (all six agents integrated, 2026-12-15). Line numbers refer to the branch worktree unless marked (base).
 
 ## 0. How to read this
 
@@ -143,9 +142,67 @@ reductions with 2-rank ones and a pairwise exchange on an all-PCIe box; with `NC
 percent slower everywhere. His 1+1 is 1.3-1.7x slower than TP-2 under either transport. The gate-idle column is the
 design's structural loss; the weight-bytes line is its structural cost.
 
-### 1.6 Scheduler, model runner, state cache
+### 1.6 Scheduler, model runner, state cache (agent 3)
 
-Pending agent 3.
+- **Gate ranks are spec-less by construction.** `get_kv_cache_spec` asks `AttentionLayerBase` layers only
+  (`gpu_model_runner.py:7673-7689`) and `MambaMixerGate` is a `PluggableLayer`, not a `MambaBase`
+  (`mamba_mixer_gate.py:15-16`). Pure-Mamba gate workers return `{}`; Jamba gate workers return attention specs only.
+  Every other cache change exists to let the stock pipeline tolerate that.
+- **Flow.** Specs gathered (`v1/engine/core.py:249`); memory profiled on every worker (`:274-286`); merge and global
+  groups (`kv_cache_utils.py:2089-2106`); the stock per-worker projection keeps empty-layer groups (`:2009-2048`); his
+  `memory_groups_per_worker` skips spec-less workers for override, auto-fit and the memory check (`:2115-2155`); his
+  early return keeps the empty groups with a `num_blocks = 1` placeholder (`:1361-1368`); his `min_num_blocks` over
+  spec-bearing workers is written into every config (`:2170-2187`); the scheduler config is the first spec-bearing
+  worker's with a per-group union of layer names (`:1807-1824`); per-worker configs are broadcast (`core.py:323`).
+- **What a gate rank allocates:** no state tensors, but per-group block tables and slot mappings
+  (`v1/worker/block_table.py:79-88`), no metadata builder, a segment-less `KVBlockZeroer`; it still initialises the
+  Mamba SSU backend. **For Jamba the saving is zero at allocation:** hybrid grouping pins `group_size` to the attention
+  layer count (4), so every rank allocates the same four shared `page x num_blocks` tensors and the Mamba layers alias
+  into them (`kv_cache_utils.py:1138-1258, 1402-1420`). That is agent D's "267.4 MB on all four ranks" and Jamba's
+  204 -> 204 blocks under rotation, against Mamba-2.8B's 21 -> 43 (single group, `group_size` = Mamba layers on the worker).
+- **Which changes are required for what.** Fixed roles on pure Mamba: all four `kv_cache_utils` edits (the base would
+  assert `group_size > 0`, then collapse `num_blocks` to 1, then divide by zero in the concurrency estimate because rank 0
+  is a gate rank). Fixed roles on Jamba: none of them. The runner threshold append and the warm-up guard are required on
+  both models (FlashAttention reports no reorder threshold, so Jamba gate ranks would otherwise end at `None`). The
+  `UNIFORM_BATCH` pin matters only when `cudagraph_mode=FULL` is requested. Rotation-only: the layer-name union, which is
+  cosmetic for scheduling (no scheduler-side consumer of `layer_names`).
+- **Rotation consistency is structural:** global groups projected in order, per-group block tables built from the same
+  `SchedulerOutput` on every rank (`gpu_model_runner.py:1449`), metadata built only for owned layers, no rank touches a
+  layer it does not own; the only coupling is the position-wise exchange. `[[2],[],[0],[0,2]]` follows from
+  `is_gate = (rank - mixer_idx) % 4 < 2` with Jamba's Mamba mixers at layers 0 and 2.
+- **Lockstep rests on two replicated, unchecked invariants:** identical row order (same `SchedulerOutput`, threshold 1
+  on all ranks via the append at `:7099-7103`, the empty group defeating the `len(kv_cache_groups) == 0` early return at
+  `:1119-1120`) and identical padded token count (identical dispatcher keys via the pin at `:7037-7040`). A size mismatch
+  errors or hangs in NCCL; a same-size permutation corrupts silently (the F2 class). There is no runtime cross-check.
+  Builder-side classification cannot desync the exchange (it is SSM-only and decides the kernel partition only; token
+  order is preserved through `cat([decode, prefill])`, `mamba_mixer.py:483-491`). Latent hazards: speculative decoding
+  (refused today; if lifted, the appended threshold 1 disagrees with the builder's `1 + k`), DBO / microbatching, and the
+  profiling-phase zero-group config on pure-Mamba gate ranks.
+- **CUDA graphs.** The pin makes every rank resolve `FULL -> FULL_AND_PIECEWISE` (or `FULL_DECODE_ONLY`) as the Mamba
+  backend would (`config/compilation.py:1337-1362`), a no-op on the V1 default. Uniform decode batches are captured as
+  FULL graphs including the whole `mamba_mixer` op with the raw collectives inside; mixed batches run PIECEWISE with the
+  op as a splitting point, so there the collectives are eager. The raw `torch.distributed` collectives bypass vLLM's
+  graph-safe paths and rely on PyTorch's NCCL capture with pre-created communicators (satisfied by the eager warm-up
+  runs). The only evidence that FULL decode replay works is his bf16 run log (`cuda_graph_modes {NONE: 2, FULL: 3}`,
+  2+2, batch <= 4); both committed GPU tests are eager.
+- **Prefix caching.** "All" mode is the only place where chunk structure enters the arithmetic: scan chunking switches
+  from 2048 to `block_size` tokens (`selective_scan_fwd.cu:162-163`), the initial state comes from
+  `cache_indices[initial_state_idx]`, a snapshot is taken at every chunk end (`:325-343`); the conv kernel likewise
+  (`causal_conv1d.py:93-115, 200-235`); block indices from `cdiv(num_computed, bs) - 1` (`mamba_attn.py:337-366`). None of
+  it is role- or layout-dependent, and his `forward_impl` passes the stock arguments unchanged. **Hypothesis for the
+  5e-4 to 9e-4 gap (inference):** a stock chunk-structure dependence of the prefix-cached path exposed by non-identical
+  chunking between the compared runs, not an SG bug. Evidence: layout-dependent arithmetic is bounded by the 3e-7 seen
+  with prefix caching off; two plain TP-3 runs differed by 1.3e-4 under different chunking; fixed vs rotated 1+2 differ
+  by 8.9e-4 with caching on but 3e-7 with it off while 2+1 agrees. What would settle it: stock-only TP 1 / 2 / 4 with
+  caching on and per-step scheduled-token counts logged, then a `--mamba-block-size` sweep.
+- **Warm-up and dummy runs.** The FlashInfer mixed-batch dummy forward is disabled on all ranks under SG
+  (`kernel_warmup.py:134-149`) because its predicate is evaluated per rank from local attention groups: a Jamba gate rank
+  (all FlashInfer) or a pure-Mamba gate rank (empty groups) would otherwise run a collective-bearing forward alone. Profile
+  and dummy runs on SSM ranks take the `attn_metadata is None` branch and exchange the un-scanned conv input
+  (`mamba_mixer.py:326-333`), keeping the collective sequence matched while skipping the SSM kernels as stock does.
+- **Memory asymmetry** is real only for pure Mamba with fixed roles (gate HBM idle); rotation spreads the state and
+  doubles `num_blocks` for single-group models; hybrids are unchanged either way (and, per 1.7, lose half their capacity
+  to page padding).
 
 ### 1.7 Jamba, Mamba-2, GDN (agent 4)
 
@@ -237,7 +294,7 @@ parity test like his Jamba one. Decision-point registers DP-J1..J10, DP-M1..M10,
 5. The scan kernels never see the gate (`z=None`); gating happens after the exchange on both roles.
 6. Branch groups exist only when `TP > 2` and role size `> 1`; at 1+1 there are no role reductions at all.
 
-## 3. Decision-point register (Mamba-1 core)
+## 3. Decision-point register (Mamba-1 core and cache)
 
 | id | decision | where | constraint | alternatives in reach | cost | sources |
 |---|---|---|---|---|---|---|
@@ -256,9 +313,15 @@ parity test like his Jamba one. Decision-point registers DP-J1..J10, DP-M1..M10,
 | C13 | architecture allow-list; LoRA, spec decode, V2 runner excluded | `model.py:1222-1236`; `vllm.py:934-942` | fences | per-feature support | n/a | A1-DP-3/4 |
 | C14 | role sizes resolved from the current vLLM config at construction | `parallel_state.py:2081-2121`; `mamba_sg.py:39-52` | config context must be set | store on the coordinator | n/a | A1-DP-17 |
 | C15 | scan output layout: decode row-major, prefill channel-major, mixed `cat` | `mamba_mixer.py:465, 481, 488` | kernel stride requirements | token-major exchange at even splits removes copies | 1 (decode) to 4 (prefill) copies | A6-DP-14 |
+| C16 | gate ranks have no cache spec; the pipeline tolerates spec-less workers (empty groups kept with a placeholder, `min_num_blocks` over spec-bearing workers, memory steps skip them) | `kv_cache_utils.py:1361-1368, 2115-2155, 2170-2187`; `gpu_model_runner.py:7673-7689` | stock asserts `group_size > 0` and divides by group count | dummy spec on gate ranks (our 558de61) | pure Mamba: gate HBM idle unless rotating; Jamba: no saving (shared page tensors) | A3-DP |
+| C17 | scheduler config = first spec-bearing worker, per-group union of layer names | `kv_cache_utils.py:1807-1824` | scheduler needs one view; ranks own different layers under rotation | any spec-bearing worker | none (cosmetic today) | A3-DP |
+| C18 | hybrid page size and group count: `group_size` pinned to the attention layer count; Mamba page = `I/N` channels pads the attention page | `kv_cache_utils.py:1138-1258, 1402-1420`; `platforms/interface.py:892-907` (base) | stock hybrid allocator | per-role page sizes; smaller `N`-independent page via `N = TP` for the page only | Jamba capacity halves vs TP-4 at equal budget | A3, A4 |
+| C19 | lockstep invariants (row order, padded token count) replicated, never checked | `gpu_model_runner.py:1119-1120, 7037-7040, 7099-7103` | identical inputs on all ranks | per-step fingerprint cross-check (debug mode) | none | A3 |
+| C20 | warm-up: FlashInfer mixed-batch dummy forward disabled on all ranks under SG; profile runs exchange the un-scanned conv input | `kernel_warmup.py:134-149`; `mamba_mixer.py:326-333` | collective sequence must match across roles | role-aware predicate | one fewer warm-up forward | A3 |
 
-Pending additions from agent 3: cache-group handling and scheduler union (C16+). The mirrored registers for Jamba (DP-J),
-Mamba-2 (DP-M) and GDN (DP-G) are in `handover/hazem/analysis/pass2_agent4_jamba_gdn.md`.
+The mirrored registers for Jamba (DP-J), Mamba-2 (DP-M) and GDN (DP-G) are in
+`handover/hazem/analysis/pass2_agent4_jamba_gdn.md`; agent 3's twelve cache decision points are in
+`pass2_agent3_scheduler_runner_cache.md` (condensed here as C16-C20).
 
 ## 4. Extension hooks visible in the code
 

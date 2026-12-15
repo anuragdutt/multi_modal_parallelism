@@ -1,6 +1,6 @@
 # SSM/gate split: what we keep from Hazem's design, what we change, what is ours
 
-Discussion draft, 2026-12-15. Built on `docs/hazem_code_map.md` (decision points C1-C15) and the second-pass reports.
+Discussion draft, 2026-12-15 (all six second-pass slices integrated). Built on `docs/hazem_code_map.md` (decision points C1-C15) and the second-pass reports.
 This is a design-ownership map, not an experiment plan. Provenance: the Dec design is Hazem's work (commits authored
 under Anurag's git identity, Codex-assisted); our prior pieces are the July overlay fix (558de61), the Nov 1
 one-collective analysis (negative result) and the measured primitives behind the layout model.
@@ -57,11 +57,19 @@ map lists the two routes (padded shards: local change; truly uneven shards: inva
 | `NCCL_P2P_LEVEL=SYS` for servers | **keep** (ours) | fairness |
 | build in our image | **keep** our editable-from-checkout workflow; **change** the version label | his base builds as is |
 
-## 5. Scheduler, runner, cache
+## 5. Scheduler, runner, cache (agent 3)
 
-Pending agent 3: the empty-group handling and the layer-name union are the parts of his design that generalise to any
-"some ranks own no state" layout; expected verdict **keep**, with the per-rank page-size assumption as a change item if
-uneven shards come.
+| item | verdict | why |
+|---|---|---|
+| spec-less gate workers tolerated by the cache pipeline (empty groups kept, `min_num_blocks` over spec-bearing workers, memory steps skip them) | **keep** | general for any layout where some ranks own no state; replaces our dummy-spec fix |
+| threshold append and warm-up guard on all ranks | **keep** | required on both models; the warm-up guard is what stops a lone gate rank from issuing collectives |
+| `UNIFORM_BATCH` pin | **keep** | no-op on the default mode, needed only for requested FULL graphs |
+| layer-name union in the scheduler config | **keep** | cosmetic today, correct under rotation |
+| lockstep invariants replicated but unchecked | **change** | add a debug-mode per-step fingerprint (row order, padded token count) across ranks; a same-size permutation corrupts silently, exactly the July failure class |
+| prefix-caching parity gap | **contribute** (diagnose) | the code says the cached path's arithmetic depends on chunk structure in stock vLLM and nothing in it is role-dependent; settle it on stock TP first before it is blamed on the split |
+| Jamba allocation: shared page tensors on every rank, Mamba page pads the attention page | **contribute** | the allocator's group and page math decides capacity more than the layout does; it belongs in the placement policy (with the halving finding of section 6) |
+| graph capture of the raw collectives | **change / verify** | works in his bf16 2+2 log at batch <= 4; unexercised by the test suite; the tests are eager |
+| speculative decoding, microbatching | **keep the fence** | the appended threshold would disagree with the builder's if the fence were lifted |
 
 ## 6. Hybrids and the road to Mamba-2 / GDN (agent 4)
 
