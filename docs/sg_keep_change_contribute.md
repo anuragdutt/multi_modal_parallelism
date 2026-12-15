@@ -1,0 +1,79 @@
+# SSM/gate split: what we keep from Hazem's design, what we change, what is ours
+
+Discussion draft, 2026-12-15. Built on `docs/hazem_code_map.md` (decision points C1-C15) and the second-pass reports.
+This is a design-ownership map, not an experiment plan. Provenance: the Dec design is Hazem's work (commits authored
+under Anurag's git identity, Codex-assisted); our prior pieces are the July overlay fix (558de61), the Nov 1
+one-collective analysis (negative result) and the measured primitives behind the layout model.
+
+Legend: **keep** = adopt as is; **change** = engineering fix or option inside his design; **contribute** = a research
+question his code leaves open and we can own.
+
+## 1. Mechanism (Mamba-1)
+
+| decision point | what his code does | verdict | why |
+|---|---|---|---|
+| C2 role geometry and rotation | roles are a window on the rank circle, shifted by one rank per mixer | **keep** mechanism; **contribute** the schedule | the mechanism is cheap and general; which schedule to use (per layer, per k layers, partition-keyed, SSM-only) is an open placement question with a capacity effect (20 -> 42 resident sequences on Mamba-2.8B fp32 in his probe) |
+| C3 `in_proj` half split through stock loaders | x-half to SSM ranks N-way, z-half to gate ranks M-way | **keep** | clean, reuses the parallel linears; the only constraint is divisibility (C1) |
+| C4 x-side sharded inside the SSM group, small `x_proj` reduction | conv, `x_proj`, `dt_proj`, `A`, `D` only on SSM ranks, nothing replicated | **keep** | our Nov 1 alternative (replicate the x-side to drop the reduction) measured 1.5-2.6x slower; his reduction is 384 B per token in a 2-rank group |
+| C5 state only on SSM ranks, page size planned with N | gate ranks allocate nothing | **keep** | correct and it is what rotation balances |
+| C6 gating after the exchange on both roles | SiLU on gate ranks, `z=None` in the scan, product on both roles | **keep** as long as C9 stands | forced by C9; if `out_proj` moves to one role the fused in-kernel gating returns |
+| C7 exchange of partner slices (one all-to-all) | each rank receives only the slice its own channels need | **keep** the principle; **change** the primitive | this is the concatenation idea done right (no replication of vectors); the primitive (torch PG all-to-all with transposes) is the cheapest thing to improve: token-major layout, early `isend` of `silu(z)`, pynccl grouped send/recv |
+| C8 padding to `T_pad` on both sides | SSM pads `y`, gate ships all rows | **change** | exchange only the actual tokens in piecewise batches; free in FULL graphs |
+| C9 `out_proj` sharded within a role, replicated across roles | both roles compute the output, no broadcast | **keep for now; contribute** the comparison | this is the design's structural cost (2x `out_proj` reads, 25-28 us per layer on Mamba-2.8B at 2+2) and its structural benefit (no broadcast, 2-rank reductions). Whether to replicate across roles (Dec), across all ranks (Nov 1, loses) or not at all plus a broadcast (July) is exactly the shard-vs-replicate rule we want to state generally |
+| C10 fp32 accumulation for uneven role sizes | only triggers at M != N | **change** if uneven roles are enabled | bypasses quantized `out_proj`; re-examine once uneven shards exist |
+| C11 branch groups without a device communicator | raw `torch.distributed`, no custom all-reduce | **change** | a name containing "tp" plus a device communicator gives the two 2-rank reductions the IPC kernel; also removes one of three communicator families |
+| C12 lockstep by pinning `UNIFORM_BATCH` and the reorder threshold on all ranks | gate ranks follow the SSM ranks' graph mode and batch order | **keep** | simpler and more general than our dummy-state fix (558de61); costs nothing relative to stock Mamba |
+| C13 feature fences (allow-list, no LoRA / spec decode / V2 runner) | hard errors | **keep** | scope control; nothing we need |
+| C15 scan output layout and copies | one to four `.contiguous()` copies | **change** | falls out of the token-major exchange |
+| invariant 4: residual replicas never re-synchronised | each role group carries its own copy of `h` | **contribute** (verify, then decide) | in bf16 the two copies can drift over depth; whether a periodic re-sync is needed, and what it costs, is open and nobody has looked |
+
+## 2. Role sizes (C1) and the 3+1 question
+
+His divisibility rule admits only 2+2 at TP 4 and 1+1 at TP 2 for the real models. Our Nov 1 analysis found the
+SSM side gains little from a third GPU once the state is already halved, and the gate side's work is batch-independent,
+so 3+1 is not obviously attractive on Mamba-1. It becomes a **contribute** item only as part of the placement policy:
+if the policy says uneven roles pay off somewhere (hybrids, larger `d_inner`, longer prompts), section 4.1 of the code
+map lists the two routes (padded shards: local change; truly uneven shards: invasive loader change). Until then:
+**keep** the fence.
+
+## 3. Transport and measurement
+
+| item | status | verdict |
+|---|---|---|
+| NCCL transport on guppy | 4-rank collectives 1.5-3.6x slower under defaults; pair operations unaffected | **contribute**: the fair-baseline finding; every comparison must state the transport |
+| layout model from measured primitives | reproduces his design's cost structure; all-to-all unmeasured | **change** (extend `microbench_layer.py` with the all-to-all, copies, torch-PG collectives) |
+| his performance evidence | none for the Dec code | **contribute**: the benchmark he never ran, on his code, under both transports |
+
+## 4. Infrastructure and tests
+
+| item | verdict | note |
+|---|---|---|
+| committed e2e tests (random fixtures, chunked prefill, ownership RPC) | **keep** | portable, offline; extend later with bf16, graphs, prefix caching on |
+| Jamba harness | **change** | missing logits processor, hard-coded paths, fixed roles; rebuild as a reusable script |
+| `jamba_moe_compat` shim | **drop** | artefact of his container's foreign `_moe_C` |
+| our `smoke_sg.py` | **change** | his flags; the invariant is "same groups per index, same `num_blocks`, each Mamba layer owned by exactly N ranks" |
+| our `mmp/sg` branch and July overlay | **retire** to history | superseded on every axis |
+| our Nov 1 one-collective design | **keep as the negative result** | bounds the design space |
+| `NCCL_P2P_LEVEL=SYS` for servers | **keep** (ours) | fairness |
+| build in our image | **keep** our editable-from-checkout workflow; **change** the version label | his base builds as is |
+
+## 5. Scheduler, runner, cache
+
+Pending agent 3: the empty-group handling and the layer-name union are the parts of his design that generalise to any
+"some ranks own no state" layout; expected verdict **keep**, with the per-rank page-size assumption as a change item if
+uneven shards come.
+
+## 6. Hybrids and the road to Mamba-2 / GDN
+
+Pending agent 4. Expected shape of the verdicts: his Jamba wiring is a **keep**; the idle-gate-rank argument changes in
+hybrids (gate ranks still do attention and MoE work), which is a **contribute** item for the placement policy; the
+Mamba-2 gated norm's variance reduction and head-based sharding are the blockers that decide whether the exchange
+principle (C7) transfers, which is the core of our generalisation claim.
+
+## 7. The one-line summary for the discussion
+
+Keep his mechanism (roles as a rotating window, partner-slice exchange, both-role `out_proj`, lockstep by pinning),
+change its plumbing (exchange primitive and layout, branch communicators, padding, harness), and own the questions his
+code answers by fiat: where to replicate versus shard (`out_proj` across roles is one point of a space), which rotation
+schedule, whether uneven roles ever pay, how replicas stay consistent in low precision, and how the same decision
+points map onto Mamba-2 and GDN.
