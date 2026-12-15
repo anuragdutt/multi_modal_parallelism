@@ -1,0 +1,245 @@
+# Code map: Hazem's SSM/gate split (`hazem/switch-ssm-gate`, 55ce7fb on upstream 3034c8d38)
+
+Second-pass reading, 2026-12-15. Sources: `handover/hazem/analysis/pass2_agent*_*.md` (file:line evidence lives there);
+first-pass reports `agent_A..D`; design record `docs/hazem_handover.md`. Status: sections 1.1-1.5, 2, 3, 4 complete
+(agents 1, 2, 6); sections 1.6 (scheduler/runner/cache), 1.7 (Jamba, Mamba-2, GDN) and 5 (tests and readiness) fill
+from agents 3, 4, 5. Line numbers refer to the branch worktree unless marked (base).
+
+## 0. How to read this
+
+Each place where the code decides what is sharded, replicated, exchanged or owned is a **decision point** (section 3).
+The agents' per-slice DP lists are merged there into one register (C1..C15) with back-references (A1-DP-n = agent 1's
+DP-n, and so on). Section 2 lists the invariants that tie the decision points together; breaking one without the
+others is how the July code corrupted outputs. Section 4 lists the extension hooks the code offers.
+
+## 1. Component map
+
+### 1.1 Flags, config, validation (agent 1)
+
+- Four flags on `ParallelConfig` (`vllm/config/parallel.py:124-131`): `--enable-sg-parallel`, `--sg-rotate-roles`
+  (both off by default), `--tensor-parallel-ssm-size N`, `--tensor-parallel-gate-size M` (both required when SG is
+  on, `N + M == TP`, each `>= 1`; validator `:449-470`). `ModelConfig` (`vllm/config/model.py:1222-1249`) restricts the
+  architecture to native `MambaForCausalLM` / `FalconMambaForCausalLM` / `JambaForCausalLM` and requires
+  `intermediate_size % N == 0 and % M == 0` (`:1245`). `VllmConfig` (`vllm/config/vllm.py:934-942`) refuses LoRA,
+  speculative decoding and the V2 runner.
+- Admissible configurations for `d_inner` 5120 / 8192: 1+1, 2+2, 4+4; at TP 3 1+2 / 2+1 for pure Mamba only; TP 6
+  2+4 / 4+2. 1+3, 3+1, 6+2, 2+6 are rejected for both real models.
+- Nothing per step reads the flags: all readers run at worker init or layer construction. Role sizes are resolved
+  from the *current vLLM config* (`get_current_vllm_config()`), not from the group objects (A1-DP-17).
+
+### 1.2 Roles, rotation, communicators (agent 1)
+
+- Roles are a window on the TP rank circle: rank `r` is a gate rank in mixer `m` iff `(r - rotation) % TP < M`, with
+  `rotation = m % TP` when rotating, else 0 (`mamba_sg.py:35, 43-44`). Logical role rank = `(r - rotation) % TP`
+  (gate) or that minus `M` (SSM); channel shard `[role_rank * I/role, +I/role)`. Mamba keys rotation by decoder-layer
+  index (`models/mamba.py:141`), Jamba by Mamba-mixer index (`models/jamba.py:342-349`).
+- For equal role sizes the exchange partner of rank `r` is always `(r + TP/2) % TP`; rotation only moves the
+  reduction partition, which takes TP/2 distinct values, so half the rotation communicators are duplicates.
+- Over depth, with rotation every rank is an SSM rank in `L * N / TP` layers (32 of 64 for 2+2); Jamba's 28 Mamba
+  mixers split 14/14 at TP 2 and 4.
+- One `GroupCoordinator` per rotation value, each holding a gate list and an SSM list per TP group, built only when
+  `TP > 2`, named `mamba_branch`, `use_device_communicator=False` (`parallel_state.py:1829-1850`). Consequence: the
+  branch groups are usable only through `.device_group` with raw `torch.distributed`; no pynccl, no custom all-reduce
+  (custom AR is enabled only for group names containing `"tp"`, `cuda_communicator.py:48-52`, although it would accept
+  2-rank groups).
+- Three NCCL communicator families are live in one forward: pynccl-TP (embedding, LM head, Jamba attention and MoE),
+  the TP torch ProcessGroupNCCL (the exchange), and the branch torch PGs (the two role reductions).
+
+### 1.3 Mixer dataflow (agent 2)
+
+Per block, 2+2, decode batch of `B` sequences (`T_pad` = padded token count, identical on all ranks):
+
+| step | SSM rank `s` (physical `2+s`) | gate rank `g` (physical `g`) |
+|---|---|---|
+| 1 | `x = in_proj_x[s](h)`: `[T_pad, I/2]` (x-half rows `[s*I/2, (s+1)*I/2)` of `in_proj`) | `z = in_proj_z[g](h)`: `[T_pad, I/2]` (z-half rows) |
+| 2 | conv update on `[B, I/2]` with its conv state | `silu(z)` in place |
+| 3 | `x_proj` partial `[B, R+2N]`, **all-reduce in the SSM branch group** (2 ranks), once per prefill/decode sub-batch | |
+| 4 | `dt_proj` -> `[B, I/2]`; scan with `z=None` -> ungated `y` `[B, I/2]` (+ state update) | |
+| 5 | pad `y` to `T_pad`, transpose to channel-major `[I/2, T_pad]` | transpose to `[I/2, T_pad]` |
+| 6 | **one `all_to_all_single` over the TP torch PG**: sends `y` slice to gate `s`, receives `silu(z)` slice from gate `s` (`split_sizes` = channel overlap, one non-zero entry at even splits) | sends `silu(z)`, receives `y` |
+| 7 | `gated = y * silu(z)` `[I/2, T_pad]`, transpose back to `[T_pad, I/2]` | same |
+| 8 | `out_proj` shard `[H, I/2]` -> partial `[T_pad, H]`, **all-reduce in the SSM branch group**, add full bias once, overwrite `output` | `out_proj` shard, **all-reduce in the gate branch group**, bias, overwrite `output` |
+
+- Completeness: the `N` SSM shards and the `M` gate shards each tile `[0, I)` exactly, so each role group's reduction
+  sums over all channels; both groups obtain the same block output without a broadcast.
+- At 1+1 the branch groups do not exist: zero reductions, one exchange of `[I, T_pad]` each way.
+- Weight loading: stock loaders with per-layer `tp_size/tp_rank` overrides (`linear.py:284-289, 449-457, 1631-1638`
+  propagated to `BasevLLMParameter`) plus a half-selector for the packed `in_proj` (`mamba_sg.py:152-166`). Gate layers
+  load only `in_proj.*` (z-half) and `out_proj.*`; `conv1d.*`, `x_proj.*`, `dt_proj.*`, `A_log`, `D` are dropped on gate
+  ranks (`models/mamba.py:300-318`). `in_proj` bias is sharded with its half; `out_proj` bias is a full copy on every
+  rank, added once after the role reduce; `dt_proj` bias goes to the kernels as fp32 `delta_bias`; `D` is stored in
+  the model dtype while `A` and `dt_bias` are fp32.
+- Memory per rank per layer (bf16): Mamba-2.8B 2+2 SSM 28.2 MB, gate 26.2 MB vs TP-4 20.7 MB; 1+1 SSM 56.4 MB, gate
+  52.4 MB vs TP-2 41.3 MB. Falcon-Mamba-7B 2+2 SSM 71.9 MB, gate 67.1 MB vs TP-4 52.7 MB. The whole excess is the
+  replicated `out_proj` plus the SSM rank's wider shards.
+- Residual stream: nothing re-synchronises the gate group's and the SSM group's copies of `h`; in pure Mamba the only
+  TP-wide collectives are the embedding all-reduce and the final logits gather. The first place the two replicas meet
+  is the next layer's exchange (`y` from one, `silu(z)` from the other).
+
+### 1.4 Collective paths and CUDA-graph status (agents 1, 6)
+
+- `x_proj` reduce: `torch.distributed.all_reduce` (SUM, in place) on `branch.device_group` (`mamba_sg.py:77-79`),
+  skipped at role size 1. Exchange: `torch.distributed.all_to_all_single` on `get_tp_group().device_group`
+  (`mamba_sg.py:45, 113-119`). `out_proj` reduce: the branch all-reduce again (`:137`).
+- The whole mixer sits inside the opaque custom op `torch.ops.vllm.mamba_mixer` (`mamba_mixer.py:571-595`), a
+  splitting op for piecewise compilation. Default `FULL_AND_PIECEWISE`: uniform decode batches run as FULL graphs and
+  the mixer with its three collectives **is captured** (raw torch.distributed NCCL collectives are graph-capturable;
+  vLLM relies on that elsewhere; Hazem's Nov 29-30 runs captured 1+1 and 2+2 graphs). Prefill and mixed batches run
+  PIECEWISE: the mixer executes eagerly between graph pieces. `enforce_eager=True` in the e2e tests captures nothing.
+- The `UNIFORM_BATCH` pin (`gpu_model_runner.py:7037-7040`) forces gate ranks (no Mamba cache group, so their backends
+  would resolve to `ALWAYS`) through the same mode downgrade as SSM ranks, so `cudagraph_keys`, dispatch mode and
+  `num_tokens_padded` are identical on all ranks; otherwise a gate rank would capture mixed-batch graphs alone and
+  issue an exchange with no partner. It costs nothing relative to stock Mamba (SSM ranks already had that floor).
+
+### 1.5 Cost anatomy (agent 6) and the corrected layout model
+
+- Decode block at 2+2: SSM rank 10-11 kernels + 3 collectives (stock TP-4: 8 + 2); gate rank 7 kernels + 2
+  collectives. Extras: a pad-or-transpose copy of `[I/2, T]`, the `silu(z) * y` product, a transpose copy of
+  `[T, I/2]`; on the gate side the SiLU and the same two copies.
+- Bytes per token per rank: all-to-all `(I/role) * 2` each way (Mamba-2.8B 5 KB at 2+2, 10 KB at 1+1; Falcon 8 / 16
+  KB); `out_proj` reduce `H * 2` inside a role group of 2 (none at 1+1); `x_proj` reduce `(R+2N) * 2` (384 / 576 B)
+  per sub-batch. Stock TP: `H * 2` and `(R+2N) * 2` over all TP ranks.
+- The structural cost is the replicated `out_proj`: 13.1 MB extra weight read per rank per layer at 2+2 on
+  Mamba-2.8B, about 25-28 us, roughly the whole collective saving at B=1. The gate rank idles 20-40 percent of the
+  layer waiting for the SSM chain. The choice "SiLU on the gate rank, `z=None` in the scan, product after the
+  exchange" is forced by the gate rank also running an `out_proj` shard.
+- Eager regime (prefill, mixed, tests): 3-4 torch.distributed calls plus 10-11 kernels per layer, 64 layers deep;
+  likely CPU-bound at small batch (inference). The regime that matters for throughput is graph-replayed decode.
+
+Model of his layout from our measured primitives (`scripts/sg/model_hazem_layout.py`, corrections from the audit
+applied; still approximate for the all-to-all itself, which was never measured on the 4-rank communicator):
+
+| NCCL | model | B | TP-4 us | Hazem 2+2 us | ratio | gate idle us | TP-2 us | Hazem 1+1 us | ratio | gate idle us |
+|---|---|---|---|---|---|---|---|---|---|---|
+| default | mamba-2.8b | 1 | 81 | 94 | 1.16 | 16 | 103 | 134 | 1.30 | 11 |
+| default | mamba-2.8b | 8 | 92 | 106 | 1.15 | 19 | 109 | 151 | 1.39 | 15 |
+| default | mamba-2.8b | 32 | 148 | 132 | 0.89 | 31 | 132 | 201 | 1.52 | 52 |
+| default | mamba-2.8b | 128 | 324 | 289 | 0.89 | 104 | 259 | 386 | 1.49 | 172 |
+| default | mamba-2.8b | 256 | 574 | 477 | 0.83 | 186 | 430 | 696 | 1.62 | 350 |
+| default | mamba-2.8b | prefill 1024 | 2393 | 1522 | 0.64 | 686 | 1367 | 2057 | 1.50 | 936 |
+| default | falcon-mamba-7b | 1 | 130 | 160 | 1.23 | 18 | 204 | 269 | 1.32 | 15 |
+| default | falcon-mamba-7b | 8 | 161 | 181 | 1.13 | 23 | 219 | 293 | 1.34 | 18 |
+| default | falcon-mamba-7b | 32 | 250 | 240 | 0.96 | 56 | 276 | 385 | 1.39 | 83 |
+| default | falcon-mamba-7b | 128 | 503 | 438 | 0.87 | 155 | 447 | 703 | 1.57 | 294 |
+| default | falcon-mamba-7b | 256 | 1022 | 814 | 0.80 | 308 | 782 | 1321 | 1.69 | 571 |
+| default | falcon-mamba-7b | prefill 1024 | 3971 | 2630 | 0.66 | 969 | 2528 | 3788 | 1.50 | 1405 |
+| p2psys | mamba-2.8b | 1 | 70 | 94 | 1.35 | 16 | 103 | 134 | 1.31 | 12 |
+| p2psys | mamba-2.8b | 8 | 78 | 106 | 1.36 | 19 | 109 | 152 | 1.39 | 15 |
+| p2psys | mamba-2.8b | 32 | 104 | 133 | 1.28 | 32 | 133 | 202 | 1.52 | 52 |
+| p2psys | mamba-2.8b | 128 | 233 | 290 | 1.24 | 104 | 259 | 386 | 1.49 | 172 |
+| p2psys | mamba-2.8b | 256 | 341 | 476 | 1.40 | 186 | 429 | 699 | 1.63 | 351 |
+| p2psys | mamba-2.8b | prefill 1024 | 1187 | 1522 | 1.28 | 690 | 1372 | 2071 | 1.51 | 939 |
+| p2psys | falcon-mamba-7b | 1 | 124 | 161 | 1.29 | 18 | 204 | 271 | 1.33 | 15 |
+| p2psys | falcon-mamba-7b | 8 | 141 | 181 | 1.28 | 23 | 219 | 294 | 1.34 | 18 |
+| p2psys | falcon-mamba-7b | 32 | 179 | 241 | 1.35 | 56 | 278 | 388 | 1.40 | 83 |
+| p2psys | falcon-mamba-7b | 128 | 334 | 436 | 1.31 | 155 | 448 | 699 | 1.56 | 293 |
+| p2psys | falcon-mamba-7b | 256 | 569 | 821 | 1.44 | 310 | 789 | 1325 | 1.68 | 572 |
+| p2psys | falcon-mamba-7b | prefill 1024 | 2013 | 2626 | 1.30 | 965 | 2528 | 3773 | 1.49 | 1397 |
+
+Weight bytes per rank per layer (MB, bf16 weights, A fp32): mamba-2.8b: TP-4 20.7, 2+2 SSM 28.2 / gate 26.2, TP-2 41.3, 1+1 SSM 56.4 / gate 52.4; falcon-mamba-7b: TP-4 52.7, 2+2 SSM 71.9 / gate 67.1, TP-2 105.4, 1+1 SSM 143.8 / gate 134.2
+
+Reading: with NCCL defaults his 2+2 is 13-23 percent slower than TP-4 at batch 1-8 and 11-20 percent faster at
+32-256, and about 35 percent faster for a 1024-token prefill chunk, all of it bought by replacing two 4-rank
+reductions with 2-rank ones and a pairwise exchange on an all-PCIe box; with `NCCL_P2P_LEVEL=SYS` it is 24-44
+percent slower everywhere. His 1+1 is 1.3-1.7x slower than TP-2 under either transport. The gate-idle column is the
+design's structural loss; the weight-bytes line is its structural cost.
+
+### 1.6 Scheduler, model runner, state cache
+
+Pending agent 3.
+
+### 1.7 Jamba, Mamba-2, GDN
+
+Pending agent 4.
+
+## 2. Invariants the design relies on
+
+1. Every TP rank sees the same `SchedulerOutput`, the same cudagraph mode and the same `T_pad`, and issues the same
+   collective sequence in the same order (gate ranks included, also for empty and dummy batches). Breaking it hangs or
+   corrupts the exchange.
+2. Both roles tile the channel range `[0, I)` exactly and in the same order; shard boundaries are `role_rank * I/role`
+   with `I % role == 0`. The exchange is symmetric because the channel overlap is a symmetric function of the two shards.
+3. Batch order is identical on all ranks: the Mamba1 reorder threshold is appended on every rank (gate ranks own no
+   Mamba cache group); classification of prefill vs decode uses the same CPU inputs on all ranks.
+4. The gate group and the SSM group each hold a complete residual stream; they are never re-synchronised in pure
+   Mamba. Correctness in low precision therefore rests on the two replicas computing bit-for-bit the same `out_proj`
+   sums, which they do not (different communicators, different shard boundaries at uneven sizes): the fp32 path exists
+   for the uneven case only.
+5. The scan kernels never see the gate (`z=None`); gating happens after the exchange on both roles.
+6. Branch groups exist only when `TP > 2` and role size `> 1`; at 1+1 there are no role reductions at all.
+
+## 3. Decision-point register (Mamba-1 core)
+
+| id | decision | where | constraint | alternatives in reach | cost | sources |
+|---|---|---|---|---|---|---|
+| C1 | role sizes from two flags, `N + M = TP`, `I % N = I % M = 0` | `parallel.py:128-131, 455-465`; `model.py:1237-1249` | pydantic + exact divisibility | derive `M` from `TP`; pad `I`; uneven shards | fixes every shard width below | A1-DP-1/2, A2-DP-16 |
+| C2 | roles positional, gate first; rotation = mixer index mod TP | `mamba_sg.py:35, 43-44, 64, 71-72`; `parallel_state.py:2103-2121` | window on the rank circle | SSM first; rotate every k layers; by partition | `TP` branch communicators under rotation | A1-DP-5/6, A6-DP-11 |
+| C3 | `in_proj` cut into x-half (SSM, N-way) and z-half (gate, M-way), column-sharded by the stock loader | `mamba_sg.py:143-166`; `linear.py:446-457` | `divide(I, role)` | padded or uneven shards | `(I/role) * H * 2` B per rank | A2-DP-1/2, A6-DP-6 |
+| C4 | conv, `x_proj`, `dt_proj`, `A`, `D` on SSM ranks only; `x_proj` input-sharded and reduced in the SSM group per sub-batch | `mamba_mixer.py:96-170, 235-237`; `mamba_sg.py:77-79` | scan needs full `dt, B, C` on every SSM rank | replicate x-side (our Nov 1 idea, loses); compute `x_proj` on one rank and broadcast | reduce `(R+2N) * 2` B/token in N ranks | A2-DP-3..9/12, A1-DP-11, A6-DP-5 |
+| C5 | conv and temporal state on SSM ranks only, width `I/N`; gate mixer has no cache spec; page size planned with `N` | `mamba_mixer.py:506-521`; `mamba_utils.py:146-159`; `models/mamba.py:269-282` | `divide(I, N)` | dummy spec on gate ranks (our 558de61) | state `I/N x (K-1 + N_state)` per block per layer | A2-DP-13/14, A1-DP-15 |
+| C6 | SiLU on gate ranks, scan with `z=None`, product on both roles after the exchange | `mamba_mixer_gate.py:55`; `mamba_mixer.py:319, 417, 475`; `mamba_sg.py:120` | gate rank needs the gated value for its `out_proj` shard | fused in-kernel gating if only one role did `out_proj` | +1 SiLU, +1 product, 2 copies per role | A2-DP-15, A6-DP-1/7 |
+| C7 | one `all_to_all_single` on the TP torch PG, channel-major `[I/role, T_pad]`, split sizes = channel overlaps | `mamba_sg.py:45, 65-75, 105-119` | equal per-peer counts both ways; physical rank order | pairwise `isend/irecv`; pynccl grouped send/recv; `all_gatherv` | `(I/role) * 2` B/token each way | A1-DP-9/10, A6-DP-2 |
+| C8 | SSM side pads `y` to `T_pad`; gate side ships all `T_pad` rows | `mamba_sg.py:103-104, 140`; `mamba_mixer_gate.py:57` | equal column counts on both sides of the exchange | exchange only `T_a` rows (gate can read `attn_metadata`) | padding rows through exchange, product, `out_proj`, reduce (piecewise only) | A2-DP-17, A6-DP-8 |
+| C9 | `out_proj` sharded within a role, replicated across roles, reduced inside the role group; bias full copy added once; `output` overwritten | `mamba_sg.py:81-94, 136-140` | both roles must produce the full output without a broadcast | SSM-only `out_proj` + broadcast (July); fully replicated (Nov 1) | `H * (I/role) * 2` B weights per rank (the 2x), reduce `H * 2` B/token in a role group | A2-DP-10/11, A1-DP-12, A6-DP-3/13 |
+| C10 | uneven role sizes accumulate `out_proj` in fp32 | `mamba_sg.py:56, 125-134` | replica agreement when shard boundaries differ | bf16 + post-hoc check; fp32 on one role | 2x reduce bytes; bypasses quantized `out_proj` | A1-DP-13, A6-DP-10 |
+| C11 | branch groups: one per rotation, only `TP > 2`, no device communicator, raw torch.distributed | `parallel_state.py:1829-1850`; `mamba_sg.py:53-55` | `GroupCoordinator` collectives need a communicator | name with `"tp"` + device communicator -> custom AR for 2-rank groups; key by partition | `rotations x 2 x #TP groups` NCCL+gloo PGs per process | A1-DP-7/8/14, A6-DP-4/12 |
+| C12 | `UNIFORM_BATCH` cudagraph floor and Mamba1 reorder threshold forced on all ranks | `gpu_model_runner.py:7037-7040, 7099-7103` | lockstep of mode, padding, row order | gate mixer advertises the SSM spec | none vs stock Mamba | A1-DP-16, A6-DP-9 |
+| C13 | architecture allow-list; LoRA, spec decode, V2 runner excluded | `model.py:1222-1236`; `vllm.py:934-942` | fences | per-feature support | n/a | A1-DP-3/4 |
+| C14 | role sizes resolved from the current vLLM config at construction | `parallel_state.py:2081-2121`; `mamba_sg.py:39-52` | config context must be set | store on the coordinator | n/a | A1-DP-17 |
+| C15 | scan output layout: decode row-major, prefill channel-major, mixed `cat` | `mamba_mixer.py:465, 481, 488` | kernel stride requirements | token-major exchange at even splits removes copies | 1 (decode) to 4 (prefill) copies | A6-DP-14 |
+
+Pending additions from agents 3 and 4: cache-group handling and scheduler union (C16+), Jamba layer wiring, and the
+mirrored registers for Mamba-2 and GDN.
+
+## 4. Extension hooks visible in the code
+
+### 4.1 Uneven role sizes (3+1 on `I = 5120`)
+
+As the code stands, 3+1 dies at `model.py:1245-1249`; without that fence it would die in `divide()` at every SSM-side
+linear (`linear.py:457, 1638`), in the state shape (`mamba_utils.py:154, 157`) and in the gate rank's split sizes
+(sum 5118 vs 5120, `mamba_sg.py:58-72`). Two routes (agent 2, section 4):
+
+- **(a) zero-padded shards** (`I_pad = ceil(I/N) * N`): change the fence to compute the padded size; widths and
+  clamped overlaps in `mamba_sg.py:58-75` with zero split sizes for tail channels; `output_size = I_pad` for conv,
+  `in_proj`, `dt_proj` (`mamba_mixer.py:96-103, 118-126, 141-149`) with clamped, zero-filled loaders
+  (`linear.py:549-551, 496-506`; `parameter.py:149-154`); `input_size = I_pad` for `x_proj` and `out_proj` with zero
+  columns (`linear.py:1701-1703`; `parameter.py:221-224`); neutral `A`, `D = 0`, `dt_bias = 0` for padded channels; state
+  width `I_pad / N`; the half-selector compares against `2 * I` instead of `2 * output_size`. Leaves the exchange
+  logic untouched; wastes `I_pad - I` channels of state and compute.
+- **(b) truly uneven shards** (`w_r = I // N + (r < I % N)`): the all-to-all needs no change (per-peer split lists
+  already exist; bytes in equal bytes out); prefix-sum boundaries in `mamba_sg.py:58-75`; per-rank partition sizes
+  instead of `divide()` in `linear.py:457, 1638` and prefix-sum offsets in the loaders (`linear.py:549-551, 1701-1703`;
+  `parameter.py:149-154, 221-224`: the invasive part, `BasevLLMParameter` only knows `tp_rank/tp_size`); `A`/`D` offsets
+  (`mamba_mixer.py:152-155`); per-rank state widths (`mamba_utils.py:146-159`) with the page size planned on the
+  **maximum** width (`models/mamba.py:276-282`); redefine `uneven` as "shard boundaries differ between roles".
+
+### 4.2 Rotation schedules
+
+Rotation is a single integer per mixer (`mamba_sg.py:35, 43`); the communicator set is keyed by it. Alternatives that
+touch only `for_mixer` and the group construction: rotate every k layers, rotate by `M`, key communicators by
+partition (halves their number at `M = N`), rotate only the SSM window. Rotation at TP 2 is accepted, builds no groups
+and simply alternates roles.
+
+### 4.3 Cheapest speed-ups visible (agent 6, section 5; none implemented)
+
+1. Exchange token-major at even splits and delete both transposes (`mamba_sg.py:107-111, 123`): 2 kernels per role
+   per block.
+2. Send `silu(z)` early with `isend/irecv` so half the exchange overlaps the SSM chain (`mamba_sg.py:113-119`,
+   `mamba_mixer_gate.py:55`, `mamba_mixer.py:384`).
+3. `out_proj` straight into `output` with an in-place reduce (`mamba_sg.py:136-140`): one `[T_pad, H]` copy per rank.
+4. Give the branch groups a device communicator and a name containing `"tp"` so the two 2-rank reductions use the
+   custom all-reduce (`parallel_state.py:1845-1848`; `custom_all_reduce.py:241-242` accepts 2-rank groups).
+5. Exchange only `T_a` columns in piecewise batches by reading `attn_metadata` on the gate rank
+   (`mamba_mixer_gate.py:54-58`).
+6. Persistent `recv` / `gated` / `projected` buffers (eager mode only).
+7. Reduce-scatter plus sequence-parallel RMSNorm for the `out_proj` reduce: the only lever on its bytes, not cheap.
+
+### 4.4 Measurement gaps for the model (agent 6, section 4.2)
+
+`all_to_all_single` on the 4-rank TP PG with two zero splits (`[I/2, B]` each way) and the 1+1 `[I, B]` exchange on a
+2-rank communicator; `mul` and transpose copies at `I/2`; the piecewise pad; the output copy and bias cast; the
+prefill `.contiguous()` copies; branch collectives through the torch PG inside a graph versus pynccl.
+
+## 5. Tests, harness, readiness
+
+Pending agent 5.
