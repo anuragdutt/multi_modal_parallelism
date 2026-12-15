@@ -62,8 +62,62 @@ about 97 GB into `/home/adutt/.cache/huggingface` when Jamba is run.
 
 ## 5. Code analysis
 
-Filled from the agent reports (A: `switch-ssm-gate`; B: `ssm-gate-split`; C: kernels and `bcast-impl`; D: validation
-evidence). Pending.
+Full agent reports with file:line citations: `handover/hazem/analysis/`. This section keeps the mechanism and the
+numbers; the reports keep the evidence.
+
+### 5.B Lineage B: `ssm-gate-split` (5ff671d, Nov 22) [agent-B]
+
+Status: a stand-alone attempt, superseded eight days later by lineage C; Mamba and Falcon-Mamba only (`jamba.py` untouched).
+
+- **Flags.** `--enable-mamba-sg-tp --tensor-parallel-size-gate G --tensor-parallel-size-ssm S` with `G + S = TP`,
+  `G >= 1`, `S >= 0` (`S = 0` is a "gate-only experiment" that silently turns the block into `out_proj(silu(in_proj_z(h)))`).
+  Requires `--enforce-eager`, the V1 runner, no microbatching, no speculative decoding, and `d_inner` divisible by both
+  `G` and `S`. Vocab padding becomes `lcm(64, TP)` so odd TP sizes (1+2, 3+2) work.
+- **Roles.** Positional: TP ranks `[0, G)` are gate ranks, `[G, TP)` SSM ranks (gate first, as in July). One extra
+  coordinator `mamba_branch_tp` holds the two sub-groups (plain NCCL, no device communicator). No pair group, no P2P.
+- **Weights.** Nothing replicated across roles: gate ranks hold `[I/G, H]` of the z-half of `in_proj` and nothing else;
+  SSM ranks hold `[I/S, H]` of the x-half, conv, `x_proj` (input-sharded, all-reduce over the S ranks), `dt_proj`,
+  `A`, `D`, `out_proj` `[H, I/S]` (all-reduce over the S ranks) and the S-way sharded recurrent and conv state. The split
+  happens once in `MambaForCausalLM.load_weights` by renumbering `in_proj` rows `[I, 2I)` to `[0, I)` for the gate side.
+- **The join, the novel part.** The scan kernels run with `z=None` (ungated `y`). The product `y * silu(z)` is then formed
+  through an all-reduce SUM over the **full TP group** of an fp32 workspace `[T, 2, I]`: every rank writes `log|v|` and
+  `signbit(v)` of its own channel slice at its absolute channel offset (gate: `v = silu(z)`; SSM: `v = y`) and zeros
+  elsewhere; each SSM rank reads back its slice, takes `exp`, negates where the sign count is exactly 1. Because every
+  channel is owned by exactly one gate rank and one SSM rank, the SUM is the product, and `G != S` needs no gather or
+  permutation. `log(0) = -inf` is handled; `-inf + inf` (an infinite factor against a zero) is not. Gate ranks discard the
+  result.
+- **Communication per block, decode step, SSM rank:** `x_proj` AR over S ranks, product AR over G+S ranks, `out_proj` AR
+  over S ranks, broadcast of `[T, H]` from TP rank `G` to all TP ranks: four sequential steps (gate ranks: two). Mixed
+  prefill+decode steps double the segment-dependent ones (six / three). Stock TP has two. The product AR carries
+  `2 * I * 4` bytes per token on every rank (40 KB on Mamba-2.8B, 64 KB on Falcon-Mamba-7B) against `H * 2` bytes (5 KB /
+  8 KB) for stock TP's `out_proj` reduction: about eight times the bytes, in fp32, shipping zeros for unowned channels.
+  This is the zero-padded all-reduce our Nov 1 analysis rejected, made larger.
+- **Reorder bug (our July F2) fixed here, independently of our 558de61 and differently:** `_may_reorder_batch` no longer
+  returns early with zero cache groups, gate workers get `reorder_batch_threshold = 1` and build a tiny
+  `MambaGateBatchMetadata(num_decode_tokens, num_prefill_tokens)` from the same CPU inputs and the same new
+  `split_mamba_decodes_and_prefills` the Mamba1 backend uses. Gate workers own no cache groups; the scheduler is taught to
+  take a cache-owning worker's KV config. No runtime cross-check that both roles agree on the shapes.
+- **Plumbing.** `linear.py` gains a `tp_group` argument on the parallel linears, so the same classes shard and reduce over
+  the branch group, using raw `torch.distributed` (bypassing vLLM's custom all-reduce). A per-step
+  `torch.empty([T, 2, I], fp32)` workspace is allocated by the runner and passed through the forward context.
+- **Tests.** CLI validation, role mapping with monkeypatched groups, a CPU emulation of the log/sign reduce (bit-exact bf16
+  on eight channels incl. 0, -0.0, negatives, for (G,S) in {1+2, 2+2, 4+2, 2+4}), one KV-config test. No GPU, no
+  end-to-end, no comparison against stock `MambaMixer`.
+- **Reading (inference).** The purpose was to make `G != S` expressible with a single SUM collective and to fix F2. The
+  cost is four communication steps per block and the largest cross-role payload of all lineages, which is consistent
+  with it being abandoned for the rewrite.
+
+### 5.A Lineage C, latest: `ssm-gate-split-2` -> `switch-ssm-gate` (Nov 30 - Dec 1) [agent-A]
+
+Pending.
+
+### 5.C Lineage A, kernels: `bcast-impl`, `a2a-single`, `prefill-split-cuda` (Aug 9 - Nov 8) [agent-C]
+
+Pending.
+
+### 5.D Validation evidence and benchmark artifacts [agent-D]
+
+Pending.
 
 ## 6. Comparison with our fork (`mmp/sg`) and recommendation
 
