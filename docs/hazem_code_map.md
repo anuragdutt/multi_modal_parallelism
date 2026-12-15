@@ -1,9 +1,8 @@
 # Code map: Hazem's SSM/gate split (`hazem/switch-ssm-gate`, 55ce7fb on upstream 3034c8d38)
 
 Second-pass reading, 2026-12-15. Sources: `handover/hazem/analysis/pass2_agent*_*.md` (file:line evidence lives there);
-first-pass reports `agent_A..D`; design record `docs/hazem_handover.md`. Status: sections 1.1-1.5, 2, 3, 4 complete
-(agents 1, 2, 6); sections 1.6 (scheduler/runner/cache), 1.7 (Jamba, Mamba-2, GDN) and 5 (tests and readiness) fill
-from agents 3, 4, 5. Line numbers refer to the branch worktree unless marked (base).
+first-pass reports `agent_A..D`; design record `docs/hazem_handover.md`. Status: sections 1.1-1.5, 2, 3, 4, 5 complete
+(agents 1, 2, 5, 6); sections 1.6 (scheduler/runner/cache) and 1.7 (Jamba, Mamba-2, GDN) fill from agents 3 and 4. Line numbers refer to the branch worktree unless marked (base).
 
 ## 0. How to read this
 
@@ -240,6 +239,94 @@ and simply alternates roles.
 2-rank communicator; `mul` and transpose copies at `I/2`; the piecewise pad; the output copy and bias cast; the
 prefill `.contiguous()` copies; branch collectives through the torch PG inside a graph versus pynccl.
 
-## 5. Tests, harness, readiness
+## 5. Tests, harness, readiness (agent 5)
 
-Pending agent 5.
+### 5.1 What the committed tests cover
+
+- One CPU test of the role/shard math (TP 8 gate 2; TP 3 gate 1; TP 3 gate 2). One 2-GPU test: random 2-layer
+  Mamba-1, TP 2, 1+1 fixed and rotated vs stock TP 2. One 4-GPU test: random 4-layer Jamba, TP 4, 2+2 fixed and
+  rotated vs stock TP 4, plus a per-rank state-ownership RPC asserting `[[2],[],[0],[0,2]]`. Three KV-cache unit tests
+  (six cases). Both GPU tests: fp32, eager, prefix caching off, chunked prefill with 32-token chunks (forces mixed
+  batches), `max_num_seqs 2`, four greedy tokens, full-vocab raw logits, threshold identical token ids and per-position
+  RMSE `< 1e-4`. His JSON records 79 passed.
+- Fully offline and portable: seeded random `save_pretrained` fixtures; the Jamba test writes a tuned MoE config named
+  after the actual GPU; RPC through `worker_extension_cls`, so no insecure-serialization env. With fewer GPUs visible
+  the GPU tests are **skipped, not failed**; each visible GPU needs about 20 percent free. Commands for 2 and 4 GPUs
+  are in the report, section 1.4; 1-3 minutes per GPU test (inference).
+
+### 5.2 The Jamba harness cannot run as copied
+
+`run.py` imports a missing `fixed_continuation:FixedContinuation` logits processor (about 40 lines: force the next
+token from `extra_args["continuation"]` indexed by the output length; vLLM's `tests/v1/logits_processors/utils.py`
+`DummyLogitsProcessor` is a near drop-in template), hard-codes the model snapshot path and tokenises with the constant
+rather than `--model`, encodes fixed roles (rotation fails its assert), and `compare.py` writes to `/mnt/data`.
+`compare.py` reports RMSE, relative RMSE, max-abs and top-1 of 18 tokens, cold and warm, with no threshold.
+
+**Do not carry the `jamba_moe_compat` shim over.** The compiled `topk_softmax` schema is the same six-argument form in
+his base, his branch and our v0.24.0 fork; the seven-argument `is_padding` form came from the foreign `_moe_C.abi3.so`
+in his container.
+
+### 5.3 Coverage map
+
+| property | committed tests | his manual validations | our `smoke_sg.py` (July code) |
+|---|---|---|---|
+| fp32 parity vs TP | fixtures | real Mamba-2.8B, Jamba-v0.1 | no |
+| chunked prefill, scheduler/cache consistency | yes | yes | partly |
+| uneven roles (1+2, 2+1) | CPU math only | fp32 on Mamba-2.8B | no |
+| bf16 | no | yes, no threshold | yes (July code) |
+| CUDA graphs on | no (eager) | manual bf16 1+1, fp32 fixtures | no |
+| prefix caching on | no | yes, with the unexplained 5e-4 to 9e-4 fp32 gap | no |
+| concurrency above 4 | no | capacity probes only | 8 |
+| rotation on real checkpoints | no | capacity only | n/a |
+| Falcon-Mamba, long generations (> 8 tokens), bf16 rotation, speculative decoding, LoRA, any performance of the Dec code | no | no | no |
+
+### 5.4 Running his branch in our environment
+
+- Our `mmp:sg-src` image can build his base as-is: torch 2.11.0 and the CUDA toolchain unchanged; the new pins
+  (torchcodec, PyNvVideoCodec, nvtx, flashinfer 0.6.13, humming, tokenspeed-mla) are optional and off the Mamba/Jamba
+  import path; no new build dependency; a new pure-C++ `fs_io_C` extension with a guarded import; `_C_stable_libtorch`
+  sources reshuffled; the vllm-flash-attn tag moved, so the first build needs network; CUTLASS unchanged; `_qutlass_C`
+  still not built for sm_86 (harmless). Rebuild 20-30 minutes (inference). Caveat: `SETUPTOOLS_SCM_PRETEND_VERSION=0.24.0`
+  in our Dockerfile and build script mislabels the build.
+- `smoke_sg.py` needs the flag change (`enable_sg_parallel=True, tensor_parallel_ssm_size, tensor_parallel_gate_size`,
+  optional `sg_rotate_roles=True`) and a new rank criterion. Under his design gate ranks keep an **empty cache group at
+  the same index** and get the Mamba1 reorder threshold appended, so our "zero groups or None threshold" check is
+  vacuous. The code's invariant: same group count and specs per index on every rank, same `num_blocks`, same non-None
+  reorder threshold, each Mamba layer owned by exactly `N` ranks (fixed: all SSM ranks; rotated: rank `r` owns layer
+  `L` iff `(r - L) % TP >= M`), `kv_cache_tensors` empty on ranks owning nothing.
+- Server flags: `--enable-sg-parallel --tensor-parallel-ssm-size N --tensor-parallel-gate-size M [--sg-rotate-roles]`.
+  His runs: multiprocessing executor, bf16, TP 4 2+2, `max_model_len 4096`, chunked prefill 512, `max_num_seqs 4`,
+  `async_scheduling=False` (Jamba only), prefix caching on in the harness and off in the tests and the Dec 6 server.
+- Protocol consequences: the 3+1 and 1+3 cells are impossible on both real models; feasible cells are TP-4 stock vs 2+2
+  fixed vs 2+2 rotated (and TP-2 vs 1+1). "CUDA graphs on" under SG means FULL graphs for uniform decode batches only,
+  as for stock Mamba-1. `NCCL_P2P_LEVEL=SYS` is orthogonal to his raw torch.distributed collectives (it changes the
+  transport underneath both designs). `--max-num-seqs 128` is far beyond anything validated (four resident sequences).
+- AIPerf: his scripts need aiperf 0.14 (`--public-dataset speed_bench_throughput_1k`, comma-list concurrency sweeps,
+  `--ui simple`, `min_tokens:1`); our 0.11.0 flags still exist in the current CLI. Worth adopting: `--ui simple`,
+  model discovery via `/v1/models`, timestamped artifact directories. AIPerf records nothing about the server, so the
+  launcher must.
+
+### 5.5 Portable pieces from the Nov 22 tests
+
+Config/CLI tests port with four renames and one semantic change (zero role size now rejected at field level, which
+removes the degenerate gate-only layout that produced garbage); the lifecycle test ports in spirit; the role-math test
+is superseded by the Dec CPU test; the signed-product emulation tests a removed function, but its
+monkeypatch-the-collective technique is the only CPU route to a value-level check of `MambaSGExchange.project()`,
+which the Dec branch lacks. The Dec branch has no unit test for the architecture/divisibility rule, the LoRA and
+speculative-decoding exclusions, or CLI parsing.
+
+### 5.6 Readiness blockers, ranked (agent 5, section 7)
+
+1. The prefix-caching parity gap against the `1e-4` threshold, with the benchmark's effective default unverified.
+2. 3+1 and 1+3 cells infeasible without the shard work of section 4.1.
+3. The Jamba harness is not reproducible as copied (missing module, hard-coded paths, fixed roles).
+4. Four free GPUs needed; the GPU tests skip silently with fewer.
+5. First build needs network; the version label is wrong.
+6. `smoke_sg.py` rewrite (flags and invariant).
+7. Graph mode pinned to uniform batches and kernel warm-up skipped under SG.
+8. Coverage gaps of section 5.3.
+9. AIPerf version split (0.11 vs 0.14).
+10. RPC plumbing (insecure-serialization env or an importable worker extension).
+
+Resolved non-blockers: the MoE shim is unnecessary; `tests/utils.py`'s `import anthropic` is satisfied by the
+requirements.
