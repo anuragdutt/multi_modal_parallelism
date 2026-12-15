@@ -2,11 +2,27 @@
 
 Started 2026-12-15. Provenance tags: [guppy] = observed on the machine, [git] = read from the branches,
 [agent-X] = from the subagent report named in section 5, (inference) = our reading.
-Status: inventory and preservation complete; code analysis in progress (section 5 onward fills from the agent reports).
+Status: inventory, preservation and code analysis complete (2026-12-15); benchmark of his design not yet run.
 
 ## 0. TL;DR
 
-Pending the analysis sections.
+- His current implementation is `hazem/switch-ssm-gate` (Dec 1): gate ranks hold the z-half of `in_proj` and an
+  `out_proj` shard; SSM ranks hold the x-half, conv, `x_proj`, `dt_proj`, the scan and the state, and an `out_proj`
+  shard; one TP-wide all-to-all swaps `silu(z)` and the ungated scan output per channel shard; both roles multiply
+  and reduce `out_proj` inside their own role group. Mamba, Falcon-Mamba and Jamba; optional per-layer role rotation.
+- It is correct: fp32 logits match TP to about 1e-6 RMSE on real Mamba-2.8B (1+1, 1+2, 2+1, 2+2) and Jamba-v0.1 (1+1,
+  2+2); bf16 within baseline noise; the committed GPU tests include the chunked-prefill scenario that broke the July
+  code. The one open correctness item is a prefix-caching-on discrepancy of about 5e-4 to 9e-4 in fp32.
+- It has never been benchmarked against TP. The only AIPerf run is an unlabelled four-day run at 2.3 tokens/s.
+- Modelled from our measured primitives, his 2+2 beats TP-4 by 13-22 percent at batch 32-256 under the default NCCL
+  transport and loses by 23-40 percent once P2P is enabled; 1+1 loses to TP-2 everywhere. The decisive experiment is
+  his 2+2 vs TP-4 under both transports.
+- The three earlier lineages are superseded: the kernel branches split the stock prefill scan into ungated scan plus
+  SiLU (no new math, compiled in his container but never called), the all-to-all commit on the July code is broken
+  work-in-progress, and the Nov 22 log-domain-product design costs four collectives per block with eight times the
+  bytes.
+- Everything is preserved: branches mirrored in your fork as `hazem/*`, a verified 17.7 GB archive of `/vllm`, his
+  results and harness in your home, small copies in `handover/hazem/`. Jamba-v0.1 weights must be re-downloaded.
 
 ## 1. Where the work is (and is not) [guppy]
 
@@ -109,7 +125,61 @@ Status: a stand-alone attempt, superseded eight days later by lineage C; Mamba a
 
 ### 5.A Lineage C, latest: `ssm-gate-split-2` -> `switch-ssm-gate` (Nov 30 - Dec 1) [agent-A]
 
-Pending.
+Status: the design that runs in his container; Mamba, Falcon-Mamba and Jamba; GPU end-to-end tests against stock TP.
+It is neither the July design nor our Nov 1 one-collective note.
+
+- **Flags.** `--enable-sg-parallel --tensor-parallel-ssm-size N --tensor-parallel-gate-size M` (both required,
+  `N + M = TP`, each `>= 1`) and `--sg-rotate-roles`. `intermediate_size` must be divisible by both `N` and `M`, so for
+  `d_inner` 5120 / 8192 only 1+1, 2+2, 4+4 are accepted; 1+3 and 3+1 are rejected. Refused with LoRA, speculative
+  decoding or the V2 runner, and for any model other than native Mamba / FalconMamba / Jamba.
+- **Roles.** Positional, gate ranks first: TP ranks `[0, M)` gate, `[M, TP)` SSM. With `--sg-rotate-roles` the gate window
+  shifts by one rank per Mamba mixer (rotation = mixer index; Mamba counts decoder layers, Jamba counts Mamba layers), and
+  weights and recurrent state follow the per-layer role. One NCCL `mamba_branch` communicator per rotation (only when
+  `TP > 2`, `use_device_communicator=False`, so raw `torch.distributed`); the cross-role exchange uses the stock TP
+  device group.
+- **Weights.** Gate rank: z-half of `in_proj` sharded `M` ways **and an `out_proj` shard** (`[H, I/M]`). SSM rank: x-half
+  of `in_proj` sharded `N` ways, conv, `x_proj` (input-sharded, reduced inside the SSM group), `dt_proj`, `A`, `D`,
+  `out_proj` shard `[H, I/N]`, recurrent and conv state sharded `N` ways. So each role group holds one full copy of
+  `out_proj` across its ranks: `out_proj` is replicated across roles, sharded within a role. `MambaSGInputProjection`
+  narrows the packed `[2I, H]` `in_proj` to the x- or z-half, and the stock parallel linears gain `tp_size` / `tp_rank`
+  override kwargs so their loaders slice by role rank.
+- **The join.** SSM ranks run the scan kernels with `z=None` (ungated `y`); gate ranks apply SiLU themselves. One
+  `torch.distributed.all_to_all_single` over the **whole TP group** ships `silu(z)` gate->SSM and `y` SSM->gate in a single
+  call (`mamba_sg.py:113-119`), each direction `[I/N, T_pad]`. **Both roles** then form `gated = send * recv` on their
+  own channel shard, run their `out_proj` shard, and all-reduce the partial sums **inside their own role group**
+  (`mamba_sg.py:120, 137`). The block output is therefore complete on every rank without a broadcast, because each role
+  group sums over all channels on its own.
+- **Communication per block.** SSM rank: one or two role-group all-reduces of the `x_proj` output (`[T_sub, dt_rank+2N]`,
+  one per prefill/decode sub-batch), one TP-wide all-to-all, one role-group all-reduce of `out_proj` partials `[T_pad, H]`.
+  Gate rank: the all-to-all and one role-group all-reduce. At 1+1 (TP 2) the role groups are single ranks, so it is
+  **exactly one collective per block per rank**; at 2+2 the SSM ranks do three steps (two of them 2-rank), the gate
+  ranks two. Stock TP-4 does two 4-rank all-reduces. Gate ranks run one GEMM plus SiLU and then wait in the all-to-all
+  while SSM ranks run conv, `x_proj`, `dt_proj` and the scan.
+- **Cache and batch reorder (our July F2).** Gate ranks remain spec-less and allocate no state. `kv_cache_utils.py` keeps
+  empty groups with preserved indices, shares `num_blocks` from workers that have specs, and the scheduler unions layer
+  names across workers (needed under rotation). `gpu_model_runner.py` appends the Mamba1 reorder threshold on every rank
+  under SG and pins CUDA-graph support to `UNIFORM_BATCH`, so all ranks reorder and pad identically. Same bug class we
+  fixed in 558de61, different fix (no dummy state buffer).
+- **Classes.** The stock `MambaMixer` is made SG-aware through an `sg_exchange` kwarg; `MambaMixerSSM` is a five-line
+  subclass; `MambaMixerGate` is a new `PluggableLayer` (not a `MambaBase`) holding the `in_proj` z-shard and the
+  `out_proj` shard, dispatching through the same `torch.ops.vllm.mamba_mixer` custom op. `kernel_warmup.py` skips the
+  FlashInfer mixed-batch warm-up forward under SG so gate ranks do not run a collective-bearing dummy forward alone.
+- **Tests.** CPU: peer/shard map under rotation for (8,2), (3,1), (3,2); two `kv_cache_utils` tests for a cacheless gate
+  worker. GPU (`tests/v1/e2e/general/test_mamba_sg_parallel.py`): tiny random-init Mamba at TP 2 (1+1) and Jamba at TP 4
+  (2+2, fixed and rotated, asserting per-rank Mamba-layer ownership `[[2],[],[0],[0,2]]`), full-vocab fp32 logits versus
+  stock TP with RMS delta `< 1e-4` and identical greedy tokens, chunked prefill with `max_num_batched_tokens=32` so a
+  48-token prompt prefills while a 3-token prompt decodes (the F2 scenario), `enforce_eager=True`, multiprocessing
+  backend. Run with plain `pytest <file>::<test>` on a 2- or 4-GPU box.
+- **Not covered by any GPU test:** uneven role sizes (the fp32 `out_proj` path for them also bypasses the quant method),
+  CUDA graphs, prefix caching, bf16/fp16, real model sizes, role sizes of three or more. Risk (inference): the two role
+  groups each reduce `out_proj` with their own communicator and nothing re-synchronises the replicated residual stream
+  across roles, so in low precision the gate side and the SSM side could drift apart over depth.
+- **Cost shape (arithmetic).** Mamba-2.8B 2+2 bf16: each rank streams about 26-28 MB of mixer weights per layer against
+  20.7 MB for a TP-4 rank; 1+1: about 54 MB against 41 MB for TP-2. Any win must come from the cheaper collectives,
+  which the design does deliver (2-rank reductions plus one pairwise exchange instead of two 4-rank reductions).
+  Section 6 puts our measured primitives on it.
+- **Rotation purpose (inference):** balance SSM-side weight and state memory and compute across ranks over depth; it
+  does not shorten the per-layer critical path.
 
 ### 5.C Lineage A, kernels: `bcast-impl`, `a2a-single`, `prefill-split-cuda` (Aug 9 - Nov 8) [agent-C]
 
@@ -155,19 +225,159 @@ container are dead code.
 
 ### 5.D Validation evidence and benchmark artifacts [agent-D]
 
-Pending.
+What exists: six result JSONs (Nov 29 x4, Nov 30, Dec 6) and a Nov 21-22 bring-up directory with logits dumps;
+a four-run Jamba harness (Nov 29); one completed AIPerf run (Dec 6-10); two launch scripts; four prototype patches.
+Copies: `handover/hazem/{validation,harness,launch,aiperf,prototype_patches}`.
 
-## 6. Comparison with our fork (`mmp/sg`) and recommendation
+- **Mamba-2.8B correctness: validated, decisively in fp32.** Split vs TP logits RMSE 3.9e-6 to 6.8e-6 (relative about
+  3e-7) for layouts 1+1, 1+2, 2+1, 2+2 against TP 1/2/4 (`fp32-mamba-jamba-tp-rmse.json`, `mamba-asymmetric-split-rmse.json`).
+  bf16: RMSE 0.09-0.13 (relative 0.4-0.6 percent), 17-18 of 18 greedy tokens equal; the 1+1 split under CUDA graphs is
+  as close as eager (`mamba-sg-validation.json`).
+- **Jamba-v0.1: validated in fp32** (1+1 and 2+2 vs TP 1/2/4: 5.8e-6 to 8.0e-6). bf16 inconclusive on its own: split 2+2
+  vs TP-4 relative RMSE 6.5-10.8 percent, but the TP-4 baseline's warm-vs-cold (prefix cache) self-difference is
+  3.0-10.1 percent, so bf16 noise dominates; top-1 agreement equals the baseline's self-agreement. 1+2 / 2+1 are
+  impossible on Jamba-v0.1 (32 heads) and were covered only by a random 12-head fixture.
+- **Rotation:** parity validated on random fixtures only, fp32 (fixed vs rotated 2-3e-7 on Mamba, 2.3e-5 on Jamba under
+  CUDA graphs), with one outlier: the 1+2 Mamba fixture with prefix caching on (8.9e-4). Capacity on real checkpoints
+  (fp32, TP 4, 2+2, 256 MiB KV per rank): Mamba-2.8B no-preemption concurrency 20 -> 42 with rotation; Jamba unchanged
+  at 25. No rotation accuracy check on a real checkpoint, none in bf16.
+- **Unexplained:** with prefix caching ON, TP differs from both split layouts by RMSE 5.4e-4 to 8.9e-4 in fp32 on the
+  118-token fixture prompt (3.4e-7 with it OFF), and two plain TP-3 runs differed by 1.3e-4 when the scheduler chunked
+  differently. Both exceed the 1e-4 threshold the committed e2e test asserts; the committed test runs with prefix
+  caching off.
+- **Expert parallelism (Dec 6):** EP 4 on Jamba fp32 2+2 changes neither cache blocks nor concurrency, fixed or rotated.
+  Null result.
+- **The Jamba harness** (`run.py`, `compare.py`): `LLM(Jamba-v0.1, bf16, TP 4, mp, eager or CUDA-graph sizes [1,2,4],
+  prefix caching on, chunked prefill 512, max_num_seqs 4)` with and without `enable_sg_parallel` 2+2, cold and warm
+  passes over prompts of 5 / 6 / 2208 tokens with forced 6-token continuations, per-rank cache layout asserted (gate
+  ranks 4 attention / 0 Mamba specs, SSM ranks 4 / 28), full-vocab logits saved; `compare.py` reports RMSE, relative,
+  max-abs and top-1 with no pass/fail threshold. All four logs completed cleanly; split ranks hold 1.5-2.1 percent more
+  weight bytes and 4-5 percent less KV. `jamba_moe_compat` is a `vllm.general_plugins` entry point wrapping
+  `topk_softmax` for the 7-argument compiled `_moe_C` schema (the plugin form of the Aug 27 source shim); the backed-up
+  `moe-original.abi3.so` is presumably the swapped original extension (inference). The `fixed_continuation` logits
+  processor the harness imports is in neither the copy nor the branch.
+- **The AIPerf run** (aiperf 0.14.0, Jamba-v0.1, completions, streaming, SPEED-Bench throughput_1k, 1536 prompts of
+  mean ISL 1208, concurrency 4, max_tokens 512, no ignore_eos): all requests succeeded, output throughput 2.30 tokens/s,
+  ITL 1.72 s per token with 17 ms jitter, TTFT 9.2 s, duration 3.94 days. Nothing in the artifact records TP size, SG
+  flags, dtype or GPU. The server decoded a 4-sequence batch at 1.7 s per step for four days; consistent (inference) with
+  an fp32 CPU-offload configuration like his fp32 capacity runs earlier that day, not with a bf16 TP-4 server (the
+  August campaign's ITL was 42-47 ms). **As split-vs-TP performance evidence it is unusable:** one unlabelled
+  configuration. The sibling artifact directory is empty, so there was only this run; the spec_bench sweep script
+  (Dec 11, concurrency 1 to 512, OSL 512) has no artifacts.
+- **Prototype patches:** debug prints, timings, an fp16-communication fix for the discarded-reduce bug our NOTES.md F6
+  flagged; nothing newer than 2025-10 and nothing touching vLLM.
+- **Bring-up trail (Nov 21-22):** first 1+1 split produced garbage (RMSE 26), fixed by the exchange; afterwards 1+1 / 1+2
+  / 2+2 matched TP in bf16 with equal argmax in prefill, decode and mixed phases.
+- **Gaps:** no Falcon-Mamba validation anywhere; no rotation accuracy on real checkpoints or in bf16; **no split-vs-TP
+  performance comparison of the Dec implementation at all**; every accuracy run used `max_num_seqs <= 4`; the
+  prefix-caching discrepancy is unexplained; the producer scripts of the fp32 / asymmetric / rotation / EP JSONs are not
+  in the copies.
 
-Pending.
+
+## 6. Comparison with our fork and what the numbers say
+
+**Against our `mmp/sg`.** Ours is the July design (gate ranks send `z` to a paired SSM rank; SSM ranks do everything
+with two 2-rank all-reduces and a broadcast) plus our 558de61 fix. His Dec design supersedes it on every axis: a
+single exchange instead of send plus broadcast, `out_proj` on both roles so no broadcast is needed, stock parallel
+linears instead of hand-rolled layers, arbitrary (divisible) role sizes, per-layer rotation, a different fix of the
+same reorder bug, Jamba support, and GPU end-to-end tests against TP. Nothing in our branch is worth keeping except the
+history; the overlay in `vllm_overlays/sg-2026-07-31/` remains the record of the July state.
+
+**Against our Nov 1 one-collective note.** Different trade. Our note replicated the x-side and the whole `out_proj` to
+reach one collective at any role size and lost 1.5-2.6x to TP-4 in the measured model. His design keeps `x_proj`
+sharded (one small reduction inside the SSM group), replicates `out_proj` only across roles (each rank streams about
+26-28 MB per layer at 2+2 on Mamba-2.8B against 20.7 MB for TP-4), and replaces TP's two 4-rank all-reduces with
+two 2-rank all-reduces and one pairwise exchange. It is one collective per block only at 1+1.
+
+**Modelled performance of his layout, from our measured primitives** (`scripts/sg/model_hazem_layout.py`, decode,
+per layer, slowest role plus its collectives; the all-to-all is approximated by the measured pairwise send of an
+`[I/2, T]` slice; this is a model, not a measurement of his code):
+
+| NCCL | model | B | TP-4 us | Hazem 2+2 us | ratio | TP-2 us | Hazem 1+1 us | ratio |
+|---|---|---|---|---|---|---|---|---|
+| default | mamba-2.8b | 1 | 81 | 91 | 1.12 | 103 | 131 | 1.28 |
+| default | mamba-2.8b | 8 | 92 | 103 | 1.12 | 109 | 148 | 1.36 |
+| default | mamba-2.8b | 32 | 148 | 128 | 0.87 | 132 | 198 | 1.50 |
+| default | mamba-2.8b | 128 | 324 | 286 | 0.88 | 259 | 381 | 1.47 |
+| default | mamba-2.8b | 256 | 574 | 464 | 0.81 | 430 | 671 | 1.56 |
+| default | falcon-mamba-7b | 1 | 130 | 157 | 1.20 | 204 | 267 | 1.31 |
+| default | falcon-mamba-7b | 8 | 161 | 178 | 1.11 | 219 | 291 | 1.33 |
+| default | falcon-mamba-7b | 32 | 250 | 237 | 0.95 | 276 | 381 | 1.38 |
+| default | falcon-mamba-7b | 128 | 503 | 432 | 0.86 | 447 | 691 | 1.55 |
+| default | falcon-mamba-7b | 256 | 1022 | 793 | 0.78 | 782 | 1280 | 1.64 |
+| p2psys | mamba-2.8b | 1 | 70 | 91 | 1.30 | 103 | 132 | 1.28 |
+| p2psys | mamba-2.8b | 8 | 78 | 103 | 1.32 | 109 | 149 | 1.37 |
+| p2psys | mamba-2.8b | 32 | 104 | 130 | 1.25 | 133 | 199 | 1.49 |
+| p2psys | mamba-2.8b | 128 | 233 | 287 | 1.23 | 259 | 381 | 1.47 |
+| p2psys | mamba-2.8b | 256 | 341 | 464 | 1.36 | 429 | 674 | 1.57 |
+| p2psys | falcon-mamba-7b | 1 | 124 | 157 | 1.26 | 204 | 268 | 1.32 |
+| p2psys | falcon-mamba-7b | 8 | 141 | 177 | 1.26 | 219 | 291 | 1.33 |
+| p2psys | falcon-mamba-7b | 32 | 179 | 238 | 1.33 | 278 | 384 | 1.38 |
+| p2psys | falcon-mamba-7b | 128 | 334 | 432 | 1.29 | 448 | 690 | 1.54 |
+| p2psys | falcon-mamba-7b | 256 | 569 | 800 | 1.40 | 789 | 1283 | 1.63 |
+
+Reading: under the NCCL defaults that `vllm serve` uses today, his 2+2 is 12-20 percent slower than TP-4 at batch 1-8
+and 13-22 percent faster at batch 32-256 on both models, because 2-rank reductions and a pairwise exchange are far
+cheaper than 4-rank reductions on guppy's all-PCIe topology (section 9.3 of `sg_one_collective_design.md`). With
+`NCCL_P2P_LEVEL=SYS`, which makes the 4-rank collectives 1.5-3.6x faster, the same layout is 23-40 percent slower than
+TP-4 everywhere. His 1+1 is 1.3-1.6x slower than TP-2 under either transport (full x-side, full scan and full
+`out_proj` on one rank). Conclusion (model): the Dec design's advantage is real but it is an artefact of the default
+transport, not of the split; the decisive experiment is his 2+2 against TP-4 under both transports, which no one has
+run.
+
+**Recommendation.**
+1. Adopt `hazem/switch-ssm-gate` (mirrored as `origin/hazem/switch-ssm-gate`) as the SG implementation going forward;
+   retire `mmp/sg` to history.
+2. Run the server/client campaign on it, not on the July code: Mamba-2.8B then Falcon-Mamba-7B, TP-4 stock vs 2+2
+   fixed vs 2+2 rotated, NCCL defaults and `NCCL_P2P_LEVEL=SYS`, AIPerf SPEED-Bench throughput_1k, OSL 128 with
+   ignore_eos, CUDA graphs where the runner allows (`UNIFORM_BATCH` pinned under SG). That replaces E2 part 2.
+3. Before trusting bf16 numbers, settle the prefix-caching discrepancy (5.D) and run the committed e2e test with
+   prefix caching on; and check the cross-role residual drift risk (5.A) with a long bf16 generation.
+4. Jamba needs the 97 GB weights re-downloaded into your NFS cache first.
+
 
 ## 7. How to run his code
 
-Pending (container venv, flags, e2e test, AIPerf scripts).
+In his container (fastest, his exact environment; leaves the container unchanged apart from caches):
+
+```
+docker exec -it db558a35677a bash
+export HF_HOME=/root/.cache/huggingface        # the bind mount of adutt's NFS cache; mamba-2.8b and falcon-mamba-7b are there
+/vllm/.venv/bin/python -m pytest /vllm/tests/v1/e2e/general/test_mamba_sg_parallel.py -x -q     # 2 or 4 GPUs
+/vllm/.venv/bin/vllm serve state-spaces/mamba-2.8b-hf --tensor-parallel-size 4 \
+    --enable-sg-parallel --tensor-parallel-ssm-size 2 --tensor-parallel-gate-size 2 [--sg-rotate-roles] \
+    --max-model-len 4096 --dtype bfloat16
+```
+`/vllm/.venv/bin/vllm` imports `/vllm/vllm` (editable). Role sizes must divide `d_inner` (5120 / 8192): 2+2 at TP 4,
+1+1 at TP 2. `--enforce-eager` is what his tests used; the runner pins CUDA-graph support to uniform batches under SG.
+
+In our container (`mmp-sg`, editable build from `vllm_fork`): check out `hazem/switch-ssm-gate` in `vllm_fork`
+(base 3034c8d38, two weeks after our v0.24.0 base), rebuild with `docker/sg/build_vllm.sh` (about 20 minutes; the
+branch adds no kernels, so a stock build of that base is enough), then the same commands with the system Python.
+
+Client: his `handover/hazem/launch/jamba-sg-tp-speedbench.experiment.sh` is AIPerf against port 8000 with SPEED-Bench;
+our protocol in `docs/sg_one_collective_design.md` section 8 adds `--osl 128`, `ignore_eos:true` and the concurrency
+sweep.
 
 ## 8. Questions for Hazem
 
-Pending.
+1. Was any split-vs-TP performance comparison of the Dec implementation ever run, and what server configuration
+   produced the Dec 6 AIPerf run (2.3 tokens/s, 1.7 s per step: fp32? CPU offload?).
+2. The prefix-caching-on discrepancy (RMSE 5e-4 to 9e-4 in fp32 between TP and both split layouts, and between two TP-3
+   runs with different chunking): known cause?
+3. Why raw `torch.distributed` with `use_device_communicator=False` for the SG groups: a CUDA-graph capture problem with
+   the pynccl path, or expedience?
+4. Was rotation ever validated on a real checkpoint, or in bf16? Any observed drift between the gate-side and
+   SSM-side residual streams over long generations?
+5. Uneven role sizes (1+3, 3+1): is a padded-shard path planned, or is divisibility a deliberate limit?
+6. Where are the producer scripts for the fp32 / asymmetric / rotation / expert-parallel JSONs and the
+   `fixed_continuation` logits processor? They are not in the container copies or the branch.
+7. Were the `prefill-split-cuda` kernels meant to be wired into the mixers (they are compiled but uncalled), and is the
+   `a2a-single` replacement of the stock scan op intended for anything?
+8. The commits on all six branches carry Anurag's name and email as author and signer. Intended?
+9. Is `moe-original.abi3.so` the swapped original `_moe_C`, and is the `jamba_moe_compat` plugin still required on the
+   3034c8d38 base?
+10. The empty Dec 6 artifact directory and the Dec 11 spec_bench script: were those runs started?
 
 ## 9. Provenance
 
