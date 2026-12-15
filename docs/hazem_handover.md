@@ -13,7 +13,10 @@ Status: inventory, preservation and code analysis complete (2026-12-15); benchma
 - It is correct: fp32 logits match TP to about 1e-6 RMSE on real Mamba-2.8B (1+1, 1+2, 2+1, 2+2) and Jamba-v0.1 (1+1,
   2+2); bf16 within baseline noise; the committed GPU tests include the chunked-prefill scenario that broke the July
   code. The one open correctness item is a prefix-caching-on discrepancy of about 5e-4 to 9e-4 in fp32.
-- It has never been benchmarked against TP. The only AIPerf run is an unlabelled four-day run at 2.3 tokens/s.
+- It has never been benchmarked against TP. The only AIPerf run is a four-day run at 2.3 tokens/s; its `/metrics`
+  block size (160) shows it was served by the split with SSM role size 2 (second pass, agent 4), dtype still unknown.
+- Second-pass finding: the split halves Jamba's cache capacity at equal memory budget (the SSM rank's Mamba page pads
+  the attention page from 80 to 160 tokens); rotation cannot recover it. Details in `docs/hazem_code_map.md` 1.7.
 - Modelled from our measured primitives, his 2+2 beats TP-4 by 13-22 percent at batch 32-256 under the default NCCL
   transport and loses by 23-40 percent once P2P is enabled; 1+1 loses to TP-2 everywhere. The decisive experiment is
   his 2+2 vs TP-4 under both transports.

@@ -63,12 +63,24 @@ Pending agent 3: the empty-group handling and the layer-name union are the parts
 "some ranks own no state" layout; expected verdict **keep**, with the per-rank page-size assumption as a change item if
 uneven shards come.
 
-## 6. Hybrids and the road to Mamba-2 / GDN
+## 6. Hybrids and the road to Mamba-2 / GDN (agent 4)
 
-Pending agent 4. Expected shape of the verdicts: his Jamba wiring is a **keep**; the idle-gate-rank argument changes in
-hybrids (gate ranks still do attention and MoE work), which is a **contribute** item for the placement policy; the
-Mamba-2 gated norm's variance reduction and head-based sharding are the blockers that decide whether the exchange
-principle (C7) transfers, which is the core of our generalisation claim.
+| item | verdict | why |
+|---|---|---|
+| his Jamba wiring (mixer by role, rotation over Mamba-layer index, gate weight filter, state shape with N) | **keep** | thin, mechanical, tested |
+| the idle-gate-rank argument for hybrids | **contribute** (rewrite it) | in Jamba the SSM-only segment is 2-3 percent of a layer's per-rank bytes; the real cost is +27 / +36 percent mixer weight on both roles. Our PLAN.md rule R7 (phase heterogeneity) must be stated per layer type, not per model |
+| cache capacity under the split | **contribute** (new finding) | the SSM rank's Mamba page is `I/2` instead of `I/4`, the hybrid allocator pads the attention page up to it, so the split halves Jamba's cache capacity at equal budget (51 -> 25 requests) and rotation cannot recover it; his data has no TP-4 Jamba capacity cell, ours must |
+| rotation's capacity effect | **contribute** (explain, then decide) | it doubles pure Mamba's capacity (one group, layers per rank halve) and does nothing for Jamba (the attention group fixes the divisor); a placement policy has to know the allocator's group math |
+| expert parallelism in his probe | **drop** | changes nothing a capacity probe measures |
+| `jamba_moe_compat` | **drop** | binary artefact |
+| Mamba-2 role split | **do not build as a collective-count play** | there is no mid-block reduction to remove: one collective per block becomes two per rank, `out_proj` doubles, state concentrates; under R5 a predicted loss. Only the smaller reduction group could argue for it, which is the transport-dependent effect we already found on Mamba-1 |
+| GDN role split | **do not build as a collective-count play**; **contribute** the mapping | same verdict; plus MTP is the default deployment and the SG fence rejects speculative decoding, Qwen3-Next's interleaved `qkvz` makes `z` strided, sequence-parallel MoE turns `out_proj` into a reduce-scatter. The decision-point registers for Mamba-2 and GDN (agent 4) are the generalisation artefact: the same questions, head-based sharding units, different answers |
+| role sizes on Mamba-2 / GDN | **keep** the constraint analysis | roles are head constraints; TP 4 admits only 2+2 in all three families |
+
+What this means for the thesis claim: the gate/SSM split is a Mamba-1 story (the `x_proj` reduction is the only thing it
+can remove, and even that is transport-dependent); for Mamba-2 and GDN the decision points we extracted still apply, but
+they point toward placements that shard, not replicate, and toward the allocator (page size, group math) as the lever
+rather than the collectives.
 
 ## 7. The one-line summary for the discussion
 

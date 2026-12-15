@@ -2,7 +2,7 @@
 
 Second-pass reading, 2026-12-15. Sources: `handover/hazem/analysis/pass2_agent*_*.md` (file:line evidence lives there);
 first-pass reports `agent_A..D`; design record `docs/hazem_handover.md`. Status: sections 1.1-1.5, 2, 3, 4, 5 complete
-(agents 1, 2, 5, 6); sections 1.6 (scheduler/runner/cache) and 1.7 (Jamba, Mamba-2, GDN) fill from agents 3 and 4. Line numbers refer to the branch worktree unless marked (base).
+(agents 1, 2, 5, 6); section 1.6 (scheduler/runner/cache) fills from agent 3. Line numbers refer to the branch worktree unless marked (base).
 
 ## 0. How to read this
 
@@ -147,9 +147,79 @@ design's structural loss; the weight-bytes line is its structural cost.
 
 Pending agent 3.
 
-### 1.7 Jamba, Mamba-2, GDN
+### 1.7 Jamba, Mamba-2, GDN (agent 4)
 
-Pending agent 4.
+**Jamba (his change is thin).** Three imports, an `sg_exchange` kwarg on `JambaMambaDecoderLayer`, mixer class chosen
+by `sg_exchange.is_gate`, a `mixer_indices` map so the rotation index is the position among Mamba layers, a gate-rank
+weight filter in `load_weights`, and the scheduler state shape computed with `tensor_parallel_ssm_size`
+(`models/jamba.py:29-31, 131-164, 340-373, 439-455, 606-612`). Attention, MoE and MLP are untouched: both roles run
+stock TP over the whole TP group in every non-mixer op.
+
+- Jamba-v0.1 arithmetic (H 4096, 32 layers, 32 q / 8 kv heads, `d_inner` 8192, 16 experts top-2 on the 16 odd layers,
+  attention on layers 4, 12, 20, 28): per-layer weight bytes at 2+2 vs TP-4: Mamba mixer 67.1 MB (gate) / 71.8 MB (SSM)
+  vs 52.7 MB; attention 21.0 MB, dense MLP 88.1 MB, MoE 88.1 MB per touched expert slice, on every rank regardless of
+  role. The SSM-only segment a gate rank waits for is about 4.8 MB of weights plus 156 KB per sequence of state per
+  layer: 2-3 percent of a Mamba+MLP layer's per-rank bytes. **In hybrids the idle gate rank is a small effect; the real
+  cost is +27 / +36 percent mixer weight on both roles** (+6.7 / +8.8 percent of the per-step read at B=1, +1.6 / +2.1
+  percent at saturation), which reproduces his parameter deltas exactly (12.89 G per TP-4 rank; 13.10 G gate; 13.16 G SSM).
+- Collectives per Jamba layer: TP-4 does three 4-rank all-reduces on a Mamba layer (`x_proj`, `out_proj`, FFN) and two on
+  an attention layer; 2+2 does per Mamba layer SSM 4-5 (one or two 2-rank `x_proj`, one TP-wide all-to-all, one 2-rank
+  `out_proj`, one 4-rank FFN) and gate 3.
+- **Why rotation left Jamba's capacity unchanged (204 blocks, 25 requests) but doubled Mamba-2.8B's:** blocks =
+  `available // page_size // max_layers_per_group_on_this_worker` (`v1/core/kv_cache_utils.py:1404-1412, 1006`); Jamba's
+  groups are seven Mamba groups of four layers plus one attention group of four, the attention group sits on every rank
+  in every layout, so the divisor is four whether a rank holds 28 or 14 Mamba layers, and each request takes one block per
+  group. Pure Mamba has one group whose per-rank layer count halves under rotation.
+- **Derived: the split halves Jamba's cache capacity relative to TP-4 at equal budget.** The SSM rank's Mamba page holds
+  `I/2` instead of `I/4` channels, the hybrid allocator pads the attention page up to it, so the attention block goes from
+  80 to 160 tokens (`platforms/interface.py:892-907` base) and the page from 164 KB to 328 KB: 409 blocks / 51 requests
+  for TP-4 vs 204 / 25 for the split. Rotation cannot recover it. The same formulas reproduce his logged page-padding
+  percentages and his `block_size 160`.
+- Side finding: the Dec 6-10 AIPerf server's `/metrics` label `block_size 160` is consistent only with an SG split with
+  SSM role size 2 (stock TP-4 gives 80), so the four-day run **was served by the split** (fixed or rotated; dtype open).
+- The `jamba_moe_compat` plugin bridges a binary/source mismatch (6-argument `topk_softmax` in both trees, 7-argument
+  `_moe_C.abi3.so` in his container); nothing on the branch depends on it. Expert parallelism changed nothing in his
+  capacity probe because EP changes nothing a capacity probe measures: `tp_size=1, ep_size=TP` gives each rank four whole
+  experts instead of quarter slices of sixteen, identical bytes, routing replicated, output still one TP all-reduce.
+
+**Mamba-2 (stock `MambaMixer2`, unchanged in both trees).** `in_proj` packs `[z | x | B | C | dt]`; `z` is chunk 0 and is
+read in Python after the `mamba_mixer2` custom op, which sees only `xBC` and `dt` (`mamba_mixer2.py:328-340, 553-564,
+674-678`). The join is `y * silu(z)` elementwise **before** a grouped RMSNorm with group `I/G` channels (`:80, 112,
+134-139`). Under TP > 1 the norm runs in PyTorch and all-reduces a `[T, 1]` fp32 sum of squares over the TP group only
+when `n_groups == 1` (`:116-124`); no collective when `n_groups % TP == 0` (Nemotron, G = 8); other cases rejected
+(`:289-292`). Stock TP block: one all-reduce `[T, H]` (two when G = 1).
+
+**GDN (`QwenGatedDeltaNetAttention`).** The gate path is `z` alone (one third of `in_proj_qkvz` for Qwen3.5); `q, k, v,
+b, a, A_log, dt_bias`, the conv and both states are recurrence path, including the delta-rule decay and beta gates. The
+custom op already excludes `z` (`qwen_gdn_linear_attn.py:937-965`); the join is `rmsnorm_head(y) * silu(z)` per value
+head with `norm_before_gate=True` (`:537-544`), so no cross-rank reduction ever. Stock TP block: one all-reduce `[T, H]`
+(or a reduce-scatter under sequence-parallel MoE).
+
+**Feasibility verdict.** In Mamba-2 and GDN there is no `x_proj`-type mid-block reduction to remove, so a gate/SSM role
+split cannot lower the collective count: one collective per block becomes two per rank (TP-wide exchange plus role-group
+all-reduce), `out_proj` is replicated across roles, and the recurrent state concentrates on `N` ranks (per-rank state
+times `TP/N`). Per step: Nemotron 52 -> 75 collectives, Qwen3.5 80 -> 110. Under PLAN.md rule R5 that is a predicted
+loss; only the smaller reduction group argues for it. Role sizes become head constraints: Mamba-2 needs
+`num_heads % role == 0` and (`n_groups % role == 0` or `n_groups == 1`) (`mamba_mixer2.py:285-292`), Nemotron roles in
+{1, 2, 4, 8}; GDN needs `num_v_heads % role == 0` and `num_k_heads % role == 0` with each key head's value heads
+co-located (`fla/ops/fused_recurrent.py:64, 284`), Qwen3.5 roles in {1, 2, 4, 8, 16}. The exchange unit is a head (64 or
+128 channels), not a channel; TP 4 admits only 2+2 in all three families.
+
+Weight arithmetic at 2+2 (bf16, per layer per rank): Nemotron Mamba-2 gate 22.0 MB / SSM 27.7 MB vs TP-4 19.4 MB;
+Qwen3.5 GDN gate 16.8 MB / SSM 25.3 MB vs TP-4 16.9 MB (the gate rank breaks even only because `z` is a third of `qkvz`
+and `out_proj` doubles). Exchange 4,096 B per token each way at N = 2; role all-reduce 5,376 B (Nemotron) / 4,096 B
+(Qwen3.5) per token; recurrent state per SSM rank per sequence per layer 1.05 MB fp32 (Nemotron) / 524 KB bf16
+(Qwen3.5), twice the TP-4 figure.
+
+Ranked blockers. Mamba-2: the grouped norm built with the TP world size and its G = 1 variance all-reduce
+(`mamba_mixer2.py:77-78, 88-89, 116-124`); the five-chunk `in_proj` with the G = 1 group-replication loader
+(`:328-340, 341-435`); the Mamba-2 metadata builder, threshold and graph floor on spec-less ranks (his runner names
+Mamba-1 only); the scheduler state shape from `tensor_parallel_size` (`nemotron_h.py:861-863`). GDN: speculative decoding
+(MTP) is the default deployment and the SG fence rejects it (`config/vllm.py:934-942`); Qwen3-Next's interleaved `qkvz`
+makes `z` a strided row set (`qwen_gdn_linear_attn.py:568-592, 646-696`; Qwen3.5's `[q, k, v, z]` layout is clean);
+sequence-parallel MoE turns `out_proj` into a TP-wide reduce-scatter (`qwen3_next.py:427-447, 536-546`); state shape
+from `tensor_parallel_size` (`qwen3_next.py:859`); FLA's fp32 refusal (`fla/ops/chunk.py:213-215`) rules out an fp32
+parity test like his Jamba one. Decision-point registers DP-J1..J10, DP-M1..M10, DP-G1..G12 are in the agent report.
 
 ## 2. Invariants the design relies on
 
@@ -187,8 +257,8 @@ Pending agent 4.
 | C14 | role sizes resolved from the current vLLM config at construction | `parallel_state.py:2081-2121`; `mamba_sg.py:39-52` | config context must be set | store on the coordinator | n/a | A1-DP-17 |
 | C15 | scan output layout: decode row-major, prefill channel-major, mixed `cat` | `mamba_mixer.py:465, 481, 488` | kernel stride requirements | token-major exchange at even splits removes copies | 1 (decode) to 4 (prefill) copies | A6-DP-14 |
 
-Pending additions from agents 3 and 4: cache-group handling and scheduler union (C16+), Jamba layer wiring, and the
-mirrored registers for Mamba-2 and GDN.
+Pending additions from agent 3: cache-group handling and scheduler union (C16+). The mirrored registers for Jamba (DP-J),
+Mamba-2 (DP-M) and GDN (DP-G) are in `handover/hazem/analysis/pass2_agent4_jamba_gdn.md`.
 
 ## 4. Extension hooks visible in the code
 
