@@ -18,7 +18,7 @@ if [ "${CLEAN_SO:-1}" = 1 ]; then find "$SRC/vllm" -name "*.so" -type f -print -
 EXCL=$(git rev-parse --git-path info/exclude)
 grep -qx 'build' "$EXCL" 2>/dev/null || printf 'build\n.deps\n' >> "$EXCL"
 export TORCH_CUDA_ARCH_LIST=${TORCH_CUDA_ARCH_LIST:-8.6} MAX_JOBS=${MAX_JOBS:-32} NVCC_THREADS=${NVCC_THREADS:-2} \
-       VLLM_TARGET_DEVICE=cuda SETUPTOOLS_SCM_PRETEND_VERSION=${SETUPTOOLS_SCM_PRETEND_VERSION:-0.24.0+mmp.g$(git rev-parse --short HEAD)} \
+       VLLM_TARGET_DEVICE=cuda SETUPTOOLS_SCM_PRETEND_VERSION=${MMP_VERSION_LABEL:-0.24.0+mmp.g$(git rev-parse --short HEAD)} \
        CCACHE_DIR="$BUILD/ccache" CARGO_TARGET_DIR="$BUILD/cargo-target"
 echo "== building $(git log --oneline -1) | arch $TORCH_CUDA_ARCH_LIST | MAX_JOBS=$MAX_JOBS NVCC_THREADS=$NVCC_THREADS | log $LOG"
 START=$(date +%s)
