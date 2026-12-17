@@ -9,8 +9,8 @@ Setup: `vllm serve` inside `mmp-sg` (editable vLLM from `vllm_fork` @ `mmp/main`
 |---|---|---|---|---|
 | `state-spaces/mamba-2.8b-hf` | served, both prompts answered | served, both prompts answered | served, both prompts answered | prompt 1: first 8 tokens identical, then the greedy paths diverge (bf16, different reduction order); prompt 2: identical; the two split layouts agree with each other |
 | `ai21labs/Jamba-v0.1` | served, both prompts answered | served, both prompts answered | served, both prompts answered | identical text on both prompts across all three layouts |
-| `nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16` | served, both prompts answered | not served | not run | split rejected by design: Mamba-2 hybrid is outside the Mamba-1/Jamba allow-list |
-| `Qwen/Qwen3.5-35B-A3B` | served, both prompts answered | not served | not run | split rejected by design: GDN hybrid is outside the allow-list |
+| `nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16` | served, both prompts answered | rejected (allow-list) | not attempted (same guard) | split rejected by design: Mamba-2 hybrid is outside the Mamba-1/Jamba allow-list |
+| `Qwen/Qwen3.5-35B-A3B` | served, both prompts answered | rejected (allow-list) | not attempted (same guard) | split rejected by design: GDN hybrid is outside the allow-list |
 
 Startup times (eager, weights from the NFS cache): Mamba-2.8B 30-41 s; Jamba-v0.1 244 s cold, 35 s warm; Nemotron 245 s; Qwen3.5 341 s.
 
