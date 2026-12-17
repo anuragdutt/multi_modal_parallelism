@@ -17,13 +17,19 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--mode", choices=["torch", "vllm"], default="torch")
     ap.add_argument("--layers", type=int, default=64); ap.add_argument("--tokens", type=int, default=512)
     ap.add_argument("--H", type=int, default=2560); ap.add_argument("--I", type=int, default=5120); ap.add_argument("--R", type=int, default=192)
+    ap.add_argument("--warm-world", action="store_true", help="one all_reduce on the 4-rank group before the loop")
+    ap.add_argument("--exchange", choices=["a2a", "p2p"], default="a2a", help="zero-split all_to_all_single (his code) or batched isend/irecv with the peer")
+    ap.add_argument("--eager-init", action="store_true", help="init_process_group(device_id=...) so subgroups are created eagerly via ncclCommSplit")
     a = ap.parse_args()
     rank, world, local = int(os.environ["RANK"]), int(os.environ["WORLD_SIZE"]), int(os.environ["LOCAL_RANK"])
     assert world == 4
     torch.cuda.set_device(local); dev = torch.device("cuda", local)
     gate = rank < 2; role_ranks = [0, 1] if gate else [2, 3]; peer = (rank + 2) % 4
     if a.mode == "torch":
-        dist.init_process_group("nccl", rank=rank, world_size=world)
+        if a.eager_init:
+            dist.init_process_group("nccl", rank=rank, world_size=world, device_id=dev)
+        else:
+            dist.init_process_group("nccl", rank=rank, world_size=world)
         tp_pg = dist.group.WORLD
         g01 = dist.new_group([0, 1]); g23 = dist.new_group([2, 3]); role_pg = g01 if gate else g23
         pre = lambda x: x
@@ -44,13 +50,20 @@ def main():
     send = torch.randn(c, T, device=dev, dtype=torch.bfloat16); recv = torch.empty_like(send)
     splits = [0, 0, 0, 0]; splits[peer] = c
     xp = torch.randn(T, R, device=dev, dtype=torch.bfloat16)
+    if a.warm_world:
+        dist.all_reduce(torch.ones(1, device=dev), group=tp_pg); torch.cuda.synchronize()
+        if rank == 0: print("world group warmed", flush=True)
     t0 = time.time()
     for L in range(a.layers):
         if L == 0 and a.mode == "vllm":
             h = pre(h)
         if not gate:
             dist.all_reduce(xp, group=role_pg)
-        dist.all_to_all_single(recv, send, output_split_sizes=splits, input_split_sizes=splits, group=tp_pg)
+        if a.exchange == "a2a":
+            dist.all_to_all_single(recv, send, output_split_sizes=splits, input_split_sizes=splits, group=tp_pg)
+        else:
+            reqs = dist.batch_isend_irecv([dist.P2POp(dist.isend, send, peer, group=tp_pg), dist.P2POp(dist.irecv, recv, peer, group=tp_pg)])
+            for r_ in reqs: r_.wait()
         gated = (recv * send).transpose(0, 1).contiguous()          # [T, c]
         out = gated @ w_out.T                                       # [T, H]
         dist.all_reduce(out, group=role_pg)
