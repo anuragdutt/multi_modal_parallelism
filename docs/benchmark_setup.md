@@ -11,8 +11,10 @@ aiperf 0.14). Host port 8001 maps to the server's 8000.
 | driver | `scripts/sg/run_bench.sh <layout> <model> [VAR=value ...]` (on the host) | starts the server, waits for `/v1/models`, runs the client, stops the server |
 | stop | `scripts/sg/stop_server.sh` | kills the server and engine workers; GPUs should read about 4 MiB |
 
-Transport: set `NCCL_P2P_LEVEL=SYS` for the fair comparison on guppy (`docs/sg_one_collective_design.md` 9.3); leave it
-unset to reproduce what a default `vllm serve` does. Record both; the server config captures which one ran.
+Transport: as of 2026-12-17 NCCL peer-to-peer over PCIe is broken on guppy (2-rank communicators hang or fault), so
+`NCCL_P2P_DISABLE=1` is the default in `serve.sh` / `run_bench.sh` and every layout runs on the shared-memory transport.
+The "P2P on" fair-baseline condition of `docs/sg_one_collective_design.md` 9.3 cannot be run until P2P works again;
+the server config records the NCCL env of every run.
 
 Models and their state in the NFS HF cache (`/home/adutt/.cache/huggingface`, mounted at `/hf`):
 

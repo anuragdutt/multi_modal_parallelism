@@ -1,6 +1,7 @@
 """Smoke and regression test for the Mamba SSM/gate split (branch mmp/main = Hazem's Dec design) in `mmp-sg`.
 
-Run inside the container (as the host user, HF cache at /hf), on GPUs that carry no foreign load:
+Run inside the container (as the host user, HF cache at /hf), on GPUs that carry no foreign load. Add
+-e NCCL_P2P_DISABLE=1 for any split with TP > 2 (the branch groups' 2-rank NCCL communicators hang over PCIe P2P on guppy):
   docker exec -e CUDA_VISIBLE_DEVICES=0,1 -e VLLM_ALLOW_INSECURE_SERIALIZATION=1 mmp-sg python3 /workspace/scripts/sg/smoke_sg.py --mode split --tp 2 --out /workspace/results/sg/smoke_split_1p1.json
   docker exec -e CUDA_VISIBLE_DEVICES=0,1 -e VLLM_ALLOW_INSECURE_SERIALIZATION=1 mmp-sg python3 /workspace/scripts/sg/smoke_sg.py --mode tp --tp 2 --out /workspace/results/sg/smoke_tp2.json
   docker exec -e VLLM_ALLOW_INSECURE_SERIALIZATION=1 mmp-sg python3 /workspace/scripts/sg/smoke_sg.py --mode split --tp 4 [--rotate] --out /workspace/results/sg/smoke_split_2p2.json

@@ -10,6 +10,7 @@ set -euo pipefail
 LAYOUT=${1:?layout}; MODEL=${2:?model}
 PORT=${PORT:-8000}; DTYPE=${DTYPE:-bfloat16}; MAX_MODEL_LEN=${MAX_MODEL_LEN:-4096}; MAX_NUM_SEQS=${MAX_NUM_SEQS:-128}
 GPU_MEM=${GPU_MEM:-0.90}; EAGER=${EAGER:-0}; EXTRA=${EXTRA:-}
+export NCCL_P2P_DISABLE=${NCCL_P2P_DISABLE:-1}   # guppy: PCIe P2P hangs 2-rank NCCL communicators (branch groups)
 case "$LAYOUT" in
   tp4)         TP=4; SG="" ;;
   tp2)         TP=2; SG="" ;;

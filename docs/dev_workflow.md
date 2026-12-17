@@ -86,3 +86,20 @@ without a rebuild; `vllm serve --help=all` lists the four SG options; smoke `spl
 first token 32/32, 187 vs 192 tok/s. Open: `split 2+2` (TP 4) deadlocks in the first forward of the profile run in our
 container (2-rank `out_proj` all-reduce on the branch groups never completes; watchdog timeout after 10 min);
 diagnosis in progress (payload size and NCCL transport experiments).
+
+## 2026-12-17: NCCL peer-to-peer deadlock on guppy, and the workaround
+
+Symptom: `--mode split --tp 4` (Hazem's 2+2) hung in the first forward in our container; the NCCL watchdog named the
+2-rank `out_proj` all-reduce on the branch groups. Bisection with `scripts/sg/repro_subgroup_min.py` and
+`scripts/sg/repro_branch_collectives.py`: a 4-rank all-reduce works; a 2-rank `new_group` all-reduce hangs, or dies with
+`CUDA error: an illegal memory access`, in our container **and in Hazem's**, regardless of all-to-all vs send/recv,
+communicator init order, `NCCL_P2P_LEVEL=SYS`, `NCCL_SHM_DISABLE`, `NCCL_CUMEM_ENABLE=0`, `NCCL_PROTO=Simple`. It works
+with `NCCL_P2P_DISABLE=1`. Conclusion: NCCL's PCIe peer-to-peer path between GPU pairs is broken on this host now; his
+2+2 runs of Nov 29-30 and our Nov 1 microbenchmark (pynccl pair groups, P2P on) did not hit it, so the host state
+changed since (driver 550.163.01, uptime since Nov 7; cause not identified, no root access).
+Workaround (in place): `NCCL_P2P_DISABLE=1` is the default in `docker/sg/run.sh`, `env.list.example`, `serve.sh` and
+`run_bench.sh`; pass `-e NCCL_P2P_DISABLE=1` to `docker exec` for ad-hoc runs. With it, 2+2 fixed and rotated pass the
+smoke test against TP 4 (first token 32/32, max |d logp0| 0.057). Consequence for benchmarks: every layout runs on the
+shared-memory transport; the "P2P on" fair-baseline condition of `docs/sg_one_collective_design.md` 9.3 is not
+available until P2P works again. Code-level fix to consider (matrix C11): give the branch groups a pynccl device
+communicator instead of raw `torch.distributed` on PCIe P2P.
