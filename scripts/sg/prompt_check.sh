@@ -45,7 +45,7 @@ print(line); open(md, "a").write(line + "\n"); open(jl, "a").write(json.dumps(re
 PY
     done < "$PROMPTS_FILE"
   else
-    err=$(grep -v "qutlass" "$LOG" 2>/dev/null | grep -i "ValueError\|Error\|error:" | grep -v "ERROR 1[0-9]-\|RuntimeError: Engine core" | tail -1 | sed -E 's/^\(EngineCore[^)]*\) //' | cut -c1-300)
+    err=$(grep -v "qutlass" "$LOG" 2>/dev/null | grep "ValueError\|Value error\|Error:" | grep -v "ERROR 1[0-9]-\|RuntimeError: Engine core\|pydantic.dev\|For further" | sed -E 's/^\([A-Za-z]+ pid=[0-9]+\) //' | tail -1 | cut -c1-300)
     [ -z "$err" ] && err="server did not come up within $WAIT s (see $LOG)"
     echo "NOT SERVED: $err" | tee -a "$MD"; python3 -c "import json,sys; print(json.dumps(dict(model=sys.argv[1], layout=sys.argv[2], ok=False, error=sys.argv[3])))" "$model" "$layout" "$err" >> "$JL"
   fi
