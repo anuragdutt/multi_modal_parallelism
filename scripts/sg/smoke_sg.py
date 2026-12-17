@@ -42,8 +42,12 @@ def run(mode: str, out: str, tp: int, ssm: int, gate: int, rotate: bool) -> None
     t0 = time.time()
     sg = dict(enable_sg_parallel=True, tensor_parallel_ssm_size=ssm, tensor_parallel_gate_size=gate,
               sg_rotate_roles=rotate) if mode == "split" else {}
+    extra = {}
+    if os.environ.get("SG_MAX_BATCHED"):      # profile-run / chunk size knob (vLLM default 8192 tokens)
+        extra["max_num_batched_tokens"] = int(os.environ["SG_MAX_BATCHED"])
     llm = LLM(model=MODEL, tensor_parallel_size=tp, enforce_eager=True,
-              dtype="bfloat16", max_model_len=1024, gpu_memory_utilization=0.4, max_num_seqs=8, seed=0, **sg)
+              dtype="bfloat16", max_model_len=1024, gpu_memory_utilization=float(os.environ.get("SG_GPU_MEM", "0.4")),
+              max_num_seqs=8, seed=0, **sg, **extra)
     load_s = time.time() - t0
     groups = llm.collective_rpc(rank_groups)
     sp = SamplingParams(temperature=0, max_tokens=128, ignore_eos=True, logprobs=1)
