@@ -1,0 +1,27 @@
+# Server/client throughput setup (the NVIDIA AIPerf layout)
+
+Everything runs on guppy in the `mmp-sg` container: the vLLM server from the editable checkout (`vllm_fork`, branch
+`mmp/main`) and the AIPerf client in a venv on the repo mount (`.aiperf-venv`, created by `scripts/sg/setup_client.sh`,
+aiperf 0.14). Host port 8001 maps to the server's 8000.
+
+| piece | script | notes |
+|---|---|---|
+| server | `scripts/sg/serve.sh <layout> <model>` (inside the container, detached) | layouts `tp4`, `tp2`, `split2p2`, `split2p2rot`, `split1p1`; records `results/bench/current_server.json` with every flag, git SHAs, NCCL env, GPU |
+| client | `scripts/sg/bench.sh` (inside the container) | `DATASET=spec_bench` (the AIPerf public dataset of the NVIDIA tutorial) or `speed_bench_throughput_1k`; `CONCURRENCY`, `OSL` (128), `REQUESTS`, `ignore_eos`; copies the server config into the artifact dir |
+| driver | `scripts/sg/run_bench.sh <layout> <model> [VAR=value ...]` (on the host) | starts the server, waits for `/v1/models`, runs the client, stops the server |
+| stop | `scripts/sg/stop_server.sh` | kills the server and engine workers; GPUs should read about 4 MiB |
+
+Transport: set `NCCL_P2P_LEVEL=SYS` for the fair comparison on guppy (`docs/sg_one_collective_design.md` 9.3); leave it
+unset to reproduce what a default `vllm serve` does. Record both; the server config captures which one ran.
+
+Models and their state in the NFS HF cache (`/home/adutt/.cache/huggingface`, mounted at `/hf`):
+
+| model | HF id | architecture in the fork | cache |
+|---|---|---|---|
+| Mamba-2.8B | `state-spaces/mamba-2.8b-hf` | `MambaForCausalLM` (SG-capable) | present |
+| Falcon-Mamba-7B | `tiiuae/falcon-mamba-7b` | `FalconMambaForCausalLM` (SG-capable) | present |
+| Jamba-v0.1 | `ai21labs/Jamba-v0.1` | `JambaForCausalLM` (SG-capable) | weights deleted 2026-12-15; re-download (97 GB) before use |
+| Nemotron 3 Nano 30B-A3B | `nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16` | `NemotronHForCausalLM` (Mamba-2 hybrid MoE; stock TP only) | present |
+| Qwen3.5-35B-A3B | `Qwen/Qwen3.5-35B-A3B` | GDN hybrid MoE (stock TP only) | downloading 2026-12-17 |
+
+Layouts with `split` are accepted only for Mamba-1 models (`model.py` allow-list); Nemotron and Qwen3.5 run `tp4`/`tp2`.

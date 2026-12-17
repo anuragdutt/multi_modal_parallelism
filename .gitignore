@@ -65,3 +65,7 @@ docker/sg/env.list
 # overlay files live under a directory named models/ which the generic rule above ignores
 !vllm_overlays/**/models/
 !vllm_overlays/**/models/*.py
+.aiperf-venv/
+results/bench/**/inputs.json
+results/bench/**/profile_export.jsonl
+results/bench/**/logs/
