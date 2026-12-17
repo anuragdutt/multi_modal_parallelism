@@ -96,7 +96,10 @@ Symptom: `--mode split --tp 4` (Hazem's 2+2) hung in the first forward in our co
 communicator init order, `NCCL_P2P_LEVEL=SYS`, `NCCL_SHM_DISABLE`, `NCCL_CUMEM_ENABLE=0`, `NCCL_PROTO=Simple`. It works
 with `NCCL_P2P_DISABLE=1`. Conclusion: NCCL's PCIe peer-to-peer path between GPU pairs is broken on this host now; his
 2+2 runs of Nov 29-30 and our Nov 1 microbenchmark (pynccl pair groups, P2P on) did not hit it, so the host state
-changed since (driver 550.163.01, uptime since Nov 7; cause not identified, no root access).
+changed since (driver 550.163.01, uptime since Nov 7; cause not identified, no root access). Confirmation: the same
+`microbench_layer.py` run with `NCCL_P2P_LEVEL=SYS` that completed in 50 s on Nov 1 now hangs in its first collectives
+(2026-12-17, four processes spinning at 100 percent for 40 minutes until killed), so the breakage is host-wide and not
+specific to torch process groups.
 Workaround (in place): `NCCL_P2P_DISABLE=1` is the default in `docker/sg/run.sh`, `env.list.example`, `serve.sh` and
 `run_bench.sh`; pass `-e NCCL_P2P_DISABLE=1` to `docker exec` for ad-hoc runs. With it, 2+2 fixed and rotated pass the
 smoke test against TP 4 (first token 32/32, max |d logp0| 0.057). Consequence for benchmarks: every layout runs on the
