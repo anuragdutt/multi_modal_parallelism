@@ -11,7 +11,7 @@ git submodule sync -q
 NEW=$(git ls-tree HEAD vllm_fork | awk '{print $3}')
 if ! git -C vllm_fork cat-file -e "$NEW^{commit}" 2>/dev/null; then
   BR=$(git config -f .gitmodules submodule.vllm.branch)
-  git -C vllm_fork fetch -q --depth 1 origin "$BR" || git -C vllm_fork fetch -q --depth 1 origin "$NEW"
+  git -C vllm_fork fetch -q --no-tags --depth 1 origin "$BR" || git -C vllm_fork fetch -q --no-tags --depth 1 origin "$NEW"
 fi
 git submodule update --init vllm_fork
 echo "vllm_fork: $(git -C vllm_fork log --oneline -1)"
