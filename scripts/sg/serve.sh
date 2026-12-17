@@ -22,7 +22,7 @@ esac
 [ -n "${GPUS:-}" ] && export CUDA_VISIBLE_DEVICES="$GPUS"
 TS=$(date -u +%Y%m%dT%H%M%SZ); LOG=/workspace/logs/serve_${LAYOUT}_${TS}.log
 mkdir -p /workspace/logs /workspace/results/bench
-ARGS="serve $MODEL --tensor-parallel-size $TP $SG --dtype $DTYPE --max-model-len $MAX_MODEL_LEN --max-num-seqs $MAX_NUM_SEQS --gpu-memory-utilization $GPU_MEM --port $PORT --host 0.0.0.0 --disable-log-requests"
+ARGS="serve $MODEL --tensor-parallel-size $TP $SG --dtype $DTYPE --max-model-len $MAX_MODEL_LEN --max-num-seqs $MAX_NUM_SEQS --gpu-memory-utilization $GPU_MEM --port $PORT --host 0.0.0.0"
 [ "$EAGER" = 1 ] && ARGS="$ARGS --enforce-eager"
 ARGS="$ARGS $EXTRA"
 python3 - "$LAYOUT" "$MODEL" "$TP" "$SG" "$ARGS" "$LOG" <<'PY'
