@@ -64,3 +64,16 @@ Smoke test on this build (`results/sg/smoke_{sg,tp}_src.json`): SG rank check (1
 bit-identical, SG vs TP first token 32/32, max |d logp0| 0.107. TP repeats differed on 15/32 sequences after token 8 to
 110 with first-token agreement 32/32 and max |d logp0| 0.161: batch-composition noise, which is why the smoke test's
 repeat criterion is noise-bounded rather than exact.
+
+## 2026-12-17: the fork now tracks `mmp/main` (Hazem's Dec design on upstream 3034c8d38)
+
+- `vllm_fork` points at branch `mmp/main` of `anuragdutt/vllm`, created from `hazem/switch-ssm-gate` (55ce7fb). Our
+  July branch `mmp/sg` stays for history. Hazem's six branches are mirrored as `hazem/*`.
+- One command on the host updates everything: `bash scripts/sg/pull.sh` (pulls the repo, moves the submodule, and tells
+  you whether kernel sources changed). Python changes are live in `mmp-sg` at once; a kernel change needs one
+  `docker exec mmp-sg bash /workspace/docker/sg/build_vllm.sh` (20-30 min, incremental afterwards).
+- Build products (build dir, deps, ccache, cargo) live in the docker named volume `mmp-build` on local disk, so they
+  survive container recreation and the `/tmp` reaper that wiped the old `/tmp/mmp-build-<user>` directory.
+- `build_vllm.sh` removes stale compiled extensions from the checkout before building and labels the install
+  `0.24.0+mmp.g<sha>`.
+- The smoke test speaks the new flags: `scripts/sg/smoke_sg.py --mode split --tp 2|4 [--rotate]`.

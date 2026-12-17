@@ -41,3 +41,10 @@ Next: synthesizer v2 and the Qwen3.5 elastic attention layouts per `docs/PLAN.md
 ## Hardware
 guppy.fsl.cs.sunysb.edu: 4x RTX A6000 (48 GB), PCIe Gen4 only, driver 550, shared. Larger runs: NVwulf H200 nodes
 (allocation pending).
+
+
+## Status (2026-12-17)
+
+The vLLM fork submodule tracks `mmp/main` = Hazem's Dec 2026 SSM/gate split (`hazem/switch-ssm-gate`), installed
+editable from the mounted checkout inside `mmp-sg`. Update with `bash scripts/sg/pull.sh`; see `docs/dev_workflow.md`,
+`docs/hazem_code_map.md`, `docs/sg_keep_change_contribute.md`.
