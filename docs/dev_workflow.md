@@ -77,3 +77,12 @@ repeat criterion is noise-bounded rather than exact.
 - `build_vllm.sh` removes stale compiled extensions from the checkout before building and labels the install
   `0.24.0+mmp.g<sha>`.
 - The smoke test speaks the new flags: `scripts/sg/smoke_sg.py --mode split --tp 2|4 [--rotate]`.
+
+Build record for `mmp/main` @ 55ce7fb (2026-12-17, guppy, `mmp:sg-src`): 20 min, 330 compile steps, extensions
+`_C_stable_libtorch`, `_moe_C_stable_libtorch`, `_rust_tool_parser`, `cumem_allocator`, `fs_io_C`, `spinloop`,
+`vllm_flash_attn/_vllm_fa2_C` (+fa3); first build after the base change needed network for the vllm-flash-attn tag.
+Verification: `vllm.__file__` under `/workspace/vllm_fork`; a Python-only commit (a2da148) pulled afterwards was live
+without a rebuild; `vllm serve --help=all` lists the four SG options; smoke `split 1+1` vs `tp 2` on Mamba-2.8B: PASS,
+first token 32/32, 187 vs 192 tok/s. Open: `split 2+2` (TP 4) deadlocks in the first forward of the profile run in our
+container (2-rank `out_proj` all-reduce on the branch groups never completes; watchdog timeout after 10 min);
+diagnosis in progress (payload size and NCCL transport experiments).

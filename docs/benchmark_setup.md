@@ -21,7 +21,9 @@ Models and their state in the NFS HF cache (`/home/adutt/.cache/huggingface`, mo
 | Mamba-2.8B | `state-spaces/mamba-2.8b-hf` | `MambaForCausalLM` (SG-capable) | present |
 | Falcon-Mamba-7B | `tiiuae/falcon-mamba-7b` | `FalconMambaForCausalLM` (SG-capable) | present |
 | Jamba-v0.1 | `ai21labs/Jamba-v0.1` | `JambaForCausalLM` (SG-capable) | weights deleted 2026-12-15; re-download (97 GB) before use |
-| Nemotron 3 Nano 30B-A3B | `nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16` | `NemotronHForCausalLM` (Mamba-2 hybrid MoE; stock TP only) | present |
-| Qwen3.5-35B-A3B | `Qwen/Qwen3.5-35B-A3B` | GDN hybrid MoE (stock TP only) | downloading 2026-12-17 |
+| Nemotron 3 Nano 30B-A3B | `nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16` | `NemotronHForCausalLM` (Mamba-2 hybrid MoE, 52 layers; stock TP only) | complete 2026-12-17 (13 shards, 60 GB; the earlier entry was a 9 GB partial) |
+| Qwen3.5-35B-A3B | `Qwen/Qwen3.5-35B-A3B` | `Qwen3_5MoeForConditionalGeneration` (40 layers: 30 GDN + 10 attention, 256 experts top-8; stock TP only) | complete 2026-12-17 (14 shards, 68 GB) |
 
 Layouts with `split` are accepted only for Mamba-1 models (`model.py` allow-list); Nemotron and Qwen3.5 run `tp4`/`tp2`.
+
+Client state: `.aiperf-venv` created 2026-12-17 inside `mmp-sg` with aiperf 0.14.0.
