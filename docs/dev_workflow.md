@@ -119,3 +119,6 @@ communicator instead of raw `torch.distributed` on PCIe P2P.
 - Plan (approved 2026-12-21): Phase 0 calibrate on Jamba against his fairness numbers; Phase 1 mixer-agnostic SG core;
   Phase 2 Nemotron 3 Nano (Mamba-2); Phase 3 Qwen3.5-35B-A3B (GDN); Phase 4 measurement. Kernel fusions and nsys
   profiling come after the extension works.
+- Constraints set by the user on 2026-12-21: role sizes 1+1, 2+2 and 4+4 only (equal roles; 4+4 designed for, not
+  testable on the 4-GPU host); speculative decoding ignored; one precision end to end, bf16 (no fp32 validation paths,
+  no mixed-precision branches; accuracy is not the goal); quantization is allowed wherever a model needs it to fit.
