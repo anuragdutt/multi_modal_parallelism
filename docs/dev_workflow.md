@@ -122,3 +122,17 @@ communicator instead of raw `torch.distributed` on PCIe P2P.
 - Constraints set by the user on 2026-12-21: role sizes 1+1, 2+2 and 4+4 only (equal roles; 4+4 designed for, not
   testable on the 4-GPU host); speculative decoding ignored; one precision end to end, bf16 (no fp32 validation paths,
   no mixed-precision branches; accuracy is not the goal); quantization is allowed wherever a model needs it to fit.
+
+## 2026-12-21: health check of the WIP base and the design document
+
+- `docs/sg_hybrid_design.md`: file-and-line design for the Mamba-2 (Nemotron) and GDN (Qwen3.5) extension on
+  `mmp/sg-hybrid` (core package `layers/mamba/sg/`, adapters, wiring, runner generalisation, tests, 10-PR checklist).
+- Health check on `mmp/sg-hybrid` (= his WIP) in `mmp-sg`: his e2e suite 6 passed, 1 failed
+  (`test_mamba_ssm_gate_logits_match_tensor_parallel`, the 2-GPU Mamba 1+1 case); our smoke `split 2+2` fixed and rotated
+  PASS; the TP 4 smoke and the P2P check (pynccl pair path with P2P on) did not complete. All of these ran while four
+  unrelated GPU processes of the host user (a translation job) held 17-32 GB per GPU, so the failure and the two
+  incomplete cells are unattributed until rerun on idle GPUs.
+- Design note on EP: with EP on and the default `all2all_backend` (`allgather_reducescatter`) vLLM runs the MoE layers
+  sequence-parallel (`use_sequence_parallel_moe`), and the decoder layer reduce-scatters the mixer output as a TP-wide
+  partial sum. Under the split the mixer output is already complete on every rank, so that reduce-scatter must become a
+  plain sequence chunk (one small change per model); with it, EP stays on for both layouts as decided.
