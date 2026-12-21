@@ -106,3 +106,16 @@ smoke test against TP 4 (first token 32/32, max |d logp0| 0.057). Consequence fo
 shared-memory transport; the "P2P on" fair-baseline condition of `docs/sg_one_collective_design.md` 9.3 is not
 available until P2P works again. Code-level fix to consider (matrix C11): give the branch groups a pynccl device
 communicator instead of raw `torch.distributed` on PCIe P2P.
+
+## 2026-12-21: working branch `mmp/sg-hybrid` (Hazem's Dec 19-21 WIP as the base for the Mamba-2 / GDN extension)
+
+- `anuragdutt/vllm` branches: `mmp/hazem-wip-20261221` = his uncommitted container tree captured read-only (reference,
+  never rebased); `mmp/sg-hybrid` = our working branch, started from it. `vllm_fork` now tracks `mmp/sg-hybrid`.
+- The WIP changes no kernel sources, so the editable build from 2026-12-17 (base 3034c8d38) stays valid: `pull.sh`
+  reports "no rebuild needed". `ops/sg_projection.py` is Triton (JIT).
+- What the WIP brings (see `handover/hazem/wip-2026-12-21/README.md`): pair-group PRODUCT all-reduce as the exchange
+  for equal role sizes, pynccl communicators on the branch and pair groups, rotation by gate set per mixer, the
+  padded-prefill cache-index fix, merging of rotated SSM cache groups in hybrids, `--sg-custom-projections`.
+- Plan (approved 2026-12-21): Phase 0 calibrate on Jamba against his fairness numbers; Phase 1 mixer-agnostic SG core;
+  Phase 2 Nemotron 3 Nano (Mamba-2); Phase 3 Qwen3.5-35B-A3B (GDN); Phase 4 measurement. Kernel fusions and nsys
+  profiling come after the extension works.
