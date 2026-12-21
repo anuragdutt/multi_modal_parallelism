@@ -1,0 +1,1265 @@
+diff --git a/benchmarks/benchmark_mamba_sg.py b/benchmarks/benchmark_mamba_sg.py
+new file mode 100644
+index 000000000..16099d1ba
+--- /dev/null
++++ b/benchmarks/benchmark_mamba_sg.py
+@@ -0,0 +1,261 @@
++# SPDX-License-Identifier: Apache-2.0
++# SPDX-FileCopyrightText: Copyright contributors to the vLLM project
++r"""Compare Mamba-1/Jamba TP and split generation on identical GPUs.
++
++Example from the repo root:
++    NVIDIA_TF32_OVERRIDE=0 TRITON_F32_DEFAULT=ieee \
++        .venv/bin/python benchmarks/benchmark_mamba_sg.py \
++        --model state-spaces/mamba-2.8b-hf --include-fixed --output results.json
++
++The model must fit the requested precision. For large FP32 models use
++--enforce-eager with --cpu-offload-gb. Timings include any offload cost.
++Use --sg-custom-projections only to measure the optional SG kernels.
++Expert parallelism, if enabled, applies to both layouts.
++"""
++
++import argparse
++import json
++import subprocess
++import sys
++import tempfile
++import time
++from pathlib import Path
++from statistics import median
++
++import torch
++
++PROMPTS = [
++    "The capital of Germany is",
++    "In the morning, the river",
++    "The mathematician explained the proof and then wrote on the board",
++    "In a surprising discovery, scientists found",
++]
++
++
++class InspectCache:
++    def sg_cache_layout(self):
++        from vllm.v1.kv_cache_interface import MambaSpec
++
++        return {
++            "ssm_layers": sum(
++                isinstance(spec, MambaSpec)
++                for spec in self.get_kv_cache_spec().values()
++            ),
++            "weight_bytes": sum(p.nbytes for p in self.get_model().parameters()),
++            "cache_blocks": self.model_runner.kv_cache_config.num_blocks,
++            "cache_groups": len(self.model_runner.kv_cache_config.kv_cache_groups),
++        }
++
++
++def _logits(requests, vocab_size):
++    rows = []
++    for request in requests:
++        raw = request.outputs[0].logprobs
++        request_rows = []
++        for start, end in zip(raw.start_indices, raw.end_indices, strict=True):
++            # FlatLogprobs can include the sampled token twice.
++            row = torch.full((vocab_size,), torch.nan)
++            row[torch.tensor(raw.token_ids[start:end])] = torch.tensor(
++                raw.logprobs[start:end]
++            )
++            if not torch.isfinite(row).all():
++                raise ValueError("Incomplete or non-finite raw logits")
++            request_rows.append(row)
++        rows.append(torch.stack(request_rows))
++    return torch.stack(rows)
++
++
++def _run(args, layout, path):
++    from transformers import AutoTokenizer
++
++    from vllm import LLM, SamplingParams
++
++    tokenizer = AutoTokenizer.from_pretrained(args.model)
++    prompts = [
++        {"prompt_token_ids": tokenizer.encode(prompt, add_special_tokens=False)}
++        for prompt in PROMPTS
++    ]
++    kw = {}
++    if args.pack_jamba_experts:
++        kw.update(
++            hf_overrides={"jamba_bf16_expert_storage": True},
++            moe_backend="triton",
++        )
++    if layout != "tp":
++        kw.update(
++            enable_sg_parallel=True,
++            tensor_parallel_gate_size=args.gate,
++            tensor_parallel_ssm_size=args.tp - args.gate,
++            sg_rotate_roles=layout == "rotated",
++            sg_custom_projections=args.sg_custom_projections,
++        )
++    if not args.enforce_eager:
++        kw["compilation_config"] = {
++            "mode": 0,
++            "cudagraph_capture_sizes": [1, 2, 4],
++            "cudagraph_mode": "FULL_DECODE_ONLY",
++        }
++    llm = LLM(
++        args.model,
++        dtype=args.dtype,
++        tensor_parallel_size=args.tp,
++        enable_expert_parallel=args.enable_expert_parallel,
++        distributed_executor_backend="mp",
++        enforce_eager=args.enforce_eager,
++        cpu_offload_gb=args.cpu_offload_gb,
++        skip_tokenizer_init=True,
++        async_scheduling=False,
++        enable_prefix_caching=False,
++        max_model_len=256,
++        max_num_batched_tokens=256,
++        max_num_seqs=4,
++        kv_cache_memory_bytes=512 * 1024**2,
++        logprobs_mode="raw_logits",
++        max_logprobs=-1,
++        worker_extension_cls="benchmark_mamba_sg.InspectCache",
++        disable_log_stats=False,
++        **kw,
++    )
++    result = {"ranks": llm.collective_rpc("sg_cache_layout"), "timings": {}}
++    sampling = dict(temperature=0, ignore_eos=True, detokenize=False)
++    check = llm.generate(
++        prompts,
++        SamplingParams(max_tokens=4, logprobs=-1, flat_logprobs=True, **sampling),
++        use_tqdm=False,
++    )
++    result["ids"] = [list(r.outputs[0].token_ids) for r in check]
++    logits = _logits(check, llm.llm_engine.model_config.get_vocab_size())
++    params = SamplingParams(max_tokens=args.tokens, **sampling)
++    for batch in args.batches:
++        inputs = prompts[:batch]
++        llm.generate(inputs, params, use_tqdm=False)
++        decode, total = [], []
++        for _ in range(args.repeats):
++            start = time.perf_counter()
++            out = llm.generate(inputs, params, use_tqdm=False)
++            total.append((time.perf_counter() - start) * 1000)
++            assert len(out) == batch
++            assert all(len(r.outputs[0].token_ids) == args.tokens for r in out)
++            elapsed = max(
++                r.metrics.last_token_ts - r.metrics.first_token_ts for r in out
++            )
++            assert elapsed > 0
++            decode.append(elapsed * 1000 / (args.tokens - 1))
++        result["timings"][batch] = {
++            "decode_ms": median(decode),
++            "request_ms": median(total),
++            "decode_samples_ms": decode,
++            "request_samples_ms": total,
++            "ids": [list(r.outputs[0].token_ids) for r in out],
++        }
++        print(
++            layout,
++            batch,
++            "decode ms",
++            median(decode),
++            "request ms",
++            median(total),
++            flush=True,
++        )
++    torch.save((result, logits), path)
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--model", required=True)
++    parser.add_argument("--tp", type=int, default=4)
++    parser.add_argument("--gate", type=int, default=2)
++    parser.add_argument("--dtype", default="float32")
++    parser.add_argument("--cpu-offload-gb", type=float, default=0)
++    parser.add_argument("--enforce-eager", action="store_true")
++    parser.add_argument("--include-fixed", action="store_true")
++    parser.add_argument(
++        "--sg-custom-projections",
++        action="store_true",
++        help="Enable the optional split-only projection kernels and weight packing.",
++    )
++    parser.add_argument("--enable-expert-parallel", action="store_true")
++    parser.add_argument(
++        "--pack-jamba-experts",
++        action="store_true",
++        help="Keep BF16 Jamba experts in checkpoint precision for all FP32 runs.",
++    )
++    parser.add_argument(
++        "--batches", nargs="+", type=int, choices=range(1, 5), default=[1, 2, 4]
++    )
++    parser.add_argument("--tokens", type=int, default=32)
++    parser.add_argument("--repeats", type=int, default=5)
++    parser.add_argument("--output", default="mamba_sg.json")
++    parser.add_argument(
++        "--save-logits",
++        action="store_true",
++        help="Save each layout's raw FP32 logits next to the JSON report.",
++    )
++    parser.add_argument("--worker", nargs=2, help=argparse.SUPPRESS)
++    args = parser.parse_args()
++    if args.enable_expert_parallel and args.pack_jamba_experts:
++        parser.error("--pack-jamba-experts does not support expert parallelism")
++    if args.worker:
++        return _run(args, *args.worker)
++    if args.tokens < 2 or args.repeats < 1 or not 0 < args.gate < args.tp:
++        parser.error("Require tokens >= 2, repeats >= 1 and 0 < gate < tp")
++
++    report = {"settings": vars(args), "prompts": PROMPTS}
++    layouts = ["tp", "fixed", "rotated"] if args.include_fixed else ["tp", "rotated"]
++    with tempfile.TemporaryDirectory() as tmp:
++        for layout in layouts:
++            # Isolate the engine and all GPU allocations between runs.
++            path = Path(tmp) / layout
++            subprocess.run(
++                [
++                    sys.executable,
++                    __file__,
++                    *sys.argv[1:],
++                    "--worker",
++                    layout,
++                    str(path),
++                ],
++                check=True,
++            )
++            data, logits = torch.load(path, weights_only=True)
++            if args.save_logits:
++                torch.save(logits, Path(args.output).with_suffix(f".{layout}.pt"))
++            report[layout] = data
++            if layout == "tp":
++                reference = logits
++            else:
++                # A different sampled token changes *subsequent* input histories.
++                equal = torch.tensor(data["ids"]) == torch.tensor(report["tp"]["ids"])
++                matched = torch.ones_like(equal)
++                matched[:, 1:] = equal[:, :-1].cumprod(1).bool()
++                delta = (logits[matched] - reference[matched]).double()
++                data["accuracy"] = {
++                    "same_tokens": bool(equal.all()),
++                    "same_timing_tokens": all(
++                        timing["ids"] == report["tp"]["timings"][batch]["ids"]
++                        for batch, timing in data["timings"].items()
++                    ),
++                    "elements": delta.numel(),
++                    "rmse": delta.square().mean().sqrt().item(),
++                    "max_abs": delta.abs().max().item(),
++                }
++                for batch, timing in data["timings"].items():
++                    baseline = report["tp"]["timings"][batch]
++                    for key in ("decode", "request"):
++                        timing[f"{key}_speedup"] = (
++                            baseline[f"{key}_ms"] / timing[f"{key}_ms"]
++                        )
++                print(layout, data["accuracy"], flush=True)
++            Path(args.output).write_text(json.dumps(report, indent=2) + "\n")
++    for layout in layouts[1:]:
++        accuracy = report[layout]["accuracy"]
++        if (
++            not accuracy["same_tokens"]
++            or not accuracy["same_timing_tokens"]
++            or accuracy["rmse"] > 1e-3
++        ):
++            raise SystemExit(f"{layout} failed the token or logit check")
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/tests/kernels/mamba/test_mamba_ssm.py b/tests/kernels/mamba/test_mamba_ssm.py
+index 7350b6465..261b243ce 100644
+--- a/tests/kernels/mamba/test_mamba_ssm.py
++++ b/tests/kernels/mamba/test_mamba_ssm.py
+@@ -33,6 +33,26 @@ skip_unless_cuda_alike = pytest.mark.skipif(
+ )
+ 
+ 
++@pytest.mark.skipif(not current_platform.is_cuda(), reason="CUDA SG projections")
++@pytest.mark.parametrize("storage", [torch.float16, torch.bfloat16, torch.float32])
++def test_sg_projection_preserves_fp32_weights_and_output(storage):
++    from vllm.model_executor.layers.mamba.mamba_sg import SGProjectionMethod
++
++    set_random_seed(0)
++    layer = torch.nn.Linear(640, 32, bias=False, device=DEVICE, dtype=torch.float32)
++    original = layer.weight.detach().to(storage).float().clone()
++    layer.weight.data.copy_(original)
++    method = SGProjectionMethod()
++    method.process_weights_after_loading(layer)
++    assert layer.weight.dtype == storage
++    torch.testing.assert_close(layer.weight.float(), original, rtol=0, atol=0)
++    for batch in (1, 2, 4, 7):
++        x = torch.randn(batch, 640, device=DEVICE)
++        result = method.apply(layer, x)
++        expected = F.linear(x.double(), original.double()).float()
++        torch.testing.assert_close(result, expected, rtol=1e-5, atol=1e-5)
++
++
+ def selective_scan_ref(
+     u,
+     delta,
+diff --git a/tests/v1/attention/test_mamba_update_block_table.py b/tests/v1/attention/test_mamba_update_block_table.py
+index 99dcb09ab..77e61cef8 100644
+--- a/tests/v1/attention/test_mamba_update_block_table.py
++++ b/tests/v1/attention/test_mamba_update_block_table.py
+@@ -16,7 +16,11 @@ from types import SimpleNamespace
+ 
+ import torch
+ 
+-from tests.v1.attention.utils import MockMambaBuilder
++from tests.v1.attention.utils import (
++    BatchSpec,
++    MockMambaBuilder,
++    create_common_attn_metadata,
++)
+ from vllm.config.compilation import CUDAGraphMode
+ from vllm.v1.attention.backends.mamba_attn import BaseMambaAttentionMetadata
+ from vllm.v1.kv_cache_interface import MambaSpec
+@@ -70,6 +74,29 @@ def test_mamba_single_token_prompt_runs_as_prefill():
+     assert metadata.has_initial_states_p.tolist() == [False]
+ 
+ 
++def test_mamba_prefill_indices_skip_block_table_padding():
++    """The non-APC selective scan reads one consecutive index per prompt."""
++    config = _make_vllm_config(64, 2, block_size=64)
++    config.cache_config.mamba_cache_mode = "none"
++    spec = MambaSpec(block_size=64, shapes=((1,), (1,)), dtypes=(torch.float32,))
++    device = torch.device("cpu")
++    builder = MockMambaBuilder(spec, ["layer0"], config, device)
++    common = create_common_attn_metadata(
++        BatchSpec(seq_lens=[3, 29], query_lens=[3, 29]), 64, device
++    ).replace(
++        is_prefilling=torch.tensor([True, True]),
++        block_table_tensor=torch.tensor([[1, 0], [3, 0]], dtype=torch.int32),
++    )
++    first = builder.build(0, common)
++    updated = builder.update_block_table(
++        first, torch.tensor([[5, 0], [7, 0]], dtype=torch.int32), common.slot_mapping
++    )
++    for metadata, expected in ((first, [1, 3]), (updated, [5, 7])):
++        indices = metadata.state_indices_tensor_p
++        assert indices is not None and indices.is_contiguous()
++        assert indices.tolist() == expected
++
++
+ def test_update_block_table_copies_block_idx_to_persistent_buffers():
+     """update_block_table() must write block_idx tensors to the current
+     builder's persistent buffers, not leave them pointing to a different
+diff --git a/tests/v1/core/test_kv_cache_utils.py b/tests/v1/core/test_kv_cache_utils.py
+index f414e1400..32540180d 100644
+--- a/tests/v1/core/test_kv_cache_utils.py
++++ b/tests/v1/core/test_kv_cache_utils.py
+@@ -1925,6 +1925,30 @@ def test_scheduler_cache_includes_hybrid_mamba_state_from_ssm_worker():
+     assert gate_config.kv_cache_groups[1].layer_names == []
+ 
+ 
++def test_jamba_rotated_mamba_groups_reuse_gate_slots():
++    config = VllmConfig(model_config=ModelConfig(max_model_len=16))
++    config.parallel_config.sg_rotate_roles = True
++    attention = new_kv_cache_spec()
++    ssm = new_mamba_spec(num_speculative_blocks=0)
++    assert attention.page_size_bytes == ssm.page_size_bytes
++    specs = [
++        {"attention": attention, **{f"ssm.{i}": ssm for i in range(rank, 6, 2)}}
++        for rank in range(2)
++    ]
++    # The two workers never need storage for the same SSM layer.
++    # One attention slot can share a pool with one SSM slot per worker.
++    configs = get_kv_cache_configs(config, specs, [16 * ssm.page_size_bytes] * 2)
++    for worker, spec in zip(configs, specs, strict=True):
++        assert len(worker.kv_cache_tensors) == 1
++        assert set(worker.kv_cache_tensors[0].shared_by) == set(spec)
++        assert len(worker.kv_cache_groups) == 4
++    scheduler = generate_scheduler_kv_cache_config(configs)
++    assert len(scheduler.kv_cache_groups) == 4
++    assert {name for g in scheduler.kv_cache_groups for name in g.layer_names} == (
++        set(specs[0]) | set(specs[1])
++    )
++
++
+ def test_generate_uniform_type_kv_cache_specs():
+     # All layers are full attention, can be merged
+     kv_cache_specs = {
+diff --git a/tests/v1/e2e/general/test_mamba_sg_parallel.py b/tests/v1/e2e/general/test_mamba_sg_parallel.py
+index 9d6f372d5..a1a439da1 100644
+--- a/tests/v1/e2e/general/test_mamba_sg_parallel.py
++++ b/tests/v1/e2e/general/test_mamba_sg_parallel.py
+@@ -18,7 +18,9 @@ from vllm.v1.kv_cache_interface import MambaSpec
+ from ....utils import multi_gpu_test
+ 
+ 
+-@pytest.mark.parametrize(("tp_size", "gate_size"), [(8, 2), (3, 1), (3, 2)])
++@pytest.mark.parametrize(
++    ("tp_size", "gate_size"), [(8, 2), (5, 3), (4, 2), (3, 1), (3, 2), (2, 1)]
++)
+ def test_mamba_sg_rotation_keeps_shards_aligned(monkeypatch, tp_size, gate_size):
+     from vllm import config
+ 
+@@ -37,7 +39,10 @@ def test_mamba_sg_rotation_keeps_shards_aligned(monkeypatch, tp_size, gate_size)
+     )
+     tp_group = SimpleNamespace(world_size=tp_size, rank_in_group=0, device_group=None)
+     monkeypatch.setattr(parallel_state, "_TP", tp_group)
+-    monkeypatch.setattr(parallel_state, "_MAMBA_BRANCH_GROUPS", [tp_group] * tp_size)
++    monkeypatch.setattr(
++        parallel_state, "_MAMBA_BRANCH_GROUPS", dict.fromkeys(range(tp_size), tp_group)
++    )
++    monkeypatch.setattr(parallel_state, "_MAMBA_PAIR", tp_group)
+ 
+     ssm_counts = [0] * tp_size
+     for layer in range(tp_size):
+@@ -51,8 +56,7 @@ def test_mamba_sg_rotation_keeps_shards_aligned(monkeypatch, tp_size, gate_size)
+             channels = torch.arange(
+                 exchange.tp_rank * width, (exchange.tp_rank + 1) * width
+             )
+-            packed = channels.roll(exchange.peer_order_shift)
+-            for peer_rank, chunk in enumerate(packed.split(exchange.split_sizes)):
++            for peer_rank, chunk in enumerate(channels.split(exchange.split_sizes)):
+                 peer = exchanges[peer_rank]
+                 assert chunk.numel() == peer.split_sizes[rank]
+                 if exchange.is_gate == peer.is_gate:
+@@ -64,12 +68,24 @@ def test_mamba_sg_rotation_keeps_shards_aligned(monkeypatch, tp_size, gate_size)
+                         (exchange.tp_rank + 1) * width, (peer.tp_rank + 1) * peer_width
+                     )
+                     assert chunk.tolist() == list(range(lo, hi))
++        # A pipeline stage can end before a whole rotation cycle completes.
++        assert max(ssm_counts) - min(ssm_counts) <= 1
++        if gate_size * 2 == tp_size:
++            for left, right in zip(exchanges[:gate_size], exchanges[gate_size:]):
++                assert left.is_gate != right.is_gate
++                assert left.tp_rank == right.tp_rank
+     assert ssm_counts == [tp_size - gate_size] * tp_size
+-    if tp_size == 8:
+-        assert "".join("G" if x.is_gate else "S" for x in exchanges) == "GSSSSSSG"
+ 
+ 
+ class MambaCacheLayout:
++    def num_sg_projections(self):
++        from vllm.model_executor.layers.mamba.mamba_sg import SGProjectionMethod
++
++        return sum(
++            isinstance(getattr(layer, "quant_method", None), SGProjectionMethod)
++            for layer in self.get_model().modules()
++        )
++
+     def ssm_layer_indices(self):
+         return [
+             int(name.split(".layers.")[1].split(".")[0])
+@@ -181,7 +197,13 @@ def test_jamba_ssm_gate_logits_match_tensor_parallel(
+     )
+     with torch.random.fork_rng(devices=[]):
+         torch.manual_seed(0)
+-        JambaForCausalLM(config).save_pretrained(tmp_path)
++        model = JambaForCausalLM(config)
++        # Match the expert storage in the public Jamba checkpoint. Inference
++        # still uses FP32 for the baseline and all three split runs.
++        for name, param in model.named_parameters():
++            if ".experts." in name:
++                param.data = param.data.bfloat16()
++        model.save_pretrained(tmp_path)
+ 
+     # The default MoE tile can exceed Ampere shared memory in FP32.
+     config_name = get_config_file_name(
+@@ -237,12 +259,17 @@ def test_jamba_ssm_gate_logits_match_tensor_parallel(
+             worker_extension_cls=f"{__name__}.MambaCacheLayout",
+             **kwargs,
+         ) as runner:
++            # Each rotated rank runs two mixers and owns one SSM. Keep the
++            # split and ordinary TP on standard kernels unless opted in.
++            custom = kwargs.get("sg_custom_projections", False)
++            expected = 4 if custom else 0
++            assert runner.llm.collective_rpc("num_sg_projections") == [expected] * 4
+             if kwargs.get("sg_rotate_roles"):
+                 assert runner.llm.collective_rpc("ssm_layer_indices") == [
+                     [2],
+-                    [],
++                    [2],
++                    [0],
+                     [0],
+-                    [0, 2],
+                 ]
+             return runner.llm.generate(prompts, params, use_tqdm=False)
+ 
+@@ -257,3 +284,11 @@ def test_jamba_ssm_gate_logits_match_tensor_parallel(
+     assert_matching_logits(baseline, fixed, config.vocab_size)
+     assert_matching_logits(baseline, rotated, config.vocab_size)
+     assert_matching_logits(fixed, rotated, config.vocab_size)
++    packed = generate(
++        **split_config,
++        sg_rotate_roles=True,
++        sg_custom_projections=True,
++        moe_backend="triton",
++        hf_overrides={"jamba_bf16_expert_storage": True},
++    )
++    assert_matching_logits(baseline, packed, config.vocab_size)
+diff --git a/vllm/config/parallel.py b/vllm/config/parallel.py
+index 1fbac52e8..54e55682b 100644
+--- a/vllm/config/parallel.py
++++ b/vllm/config/parallel.py
+@@ -124,7 +124,10 @@ class ParallelConfig:
+     enable_sg_parallel: bool = False
+     """Run the Mamba-1 SSM and gate on separate tensor-parallel ranks."""
+     sg_rotate_roles: bool = False
+-    """Shift the gate ranks by one tensor-parallel rank per Mamba mixer."""
++    """Rotate the gate ranks by the gate group size per Mamba mixer."""
++    sg_custom_projections: bool = False
++    """Opt into split-only projection kernels and lossless weight packing.
++    Leave disabled for comparisons with standard TP."""
+     tensor_parallel_ssm_size: int | None = Field(default=None, ge=1)
+     """Requested number of tensor-parallel ranks for the Mamba SSM."""
+     tensor_parallel_gate_size: int | None = Field(default=None, ge=1)
+@@ -451,6 +454,8 @@ class ParallelConfig:
+         gate_size = self.tensor_parallel_gate_size
+         if self.sg_rotate_roles and not self.enable_sg_parallel:
+             raise ValueError("--sg-rotate-roles requires --enable-sg-parallel.")
++        if self.sg_custom_projections and not self.enable_sg_parallel:
++            raise ValueError("--sg-custom-projections requires --enable-sg-parallel.")
+         if self.enable_sg_parallel:
+             if ssm_size is None or gate_size is None:
+                 raise ValueError(
+diff --git a/vllm/distributed/parallel_state.py b/vllm/distributed/parallel_state.py
+index abdc3bed8..7a093e74f 100644
+--- a/vllm/distributed/parallel_state.py
++++ b/vllm/distributed/parallel_state.py
+@@ -25,6 +25,7 @@ If you only need to use the distributed environment without model/pipeline
+ 
+ import contextlib
+ import gc
++import math
+ import pickle
+ import weakref
+ from collections import namedtuple
+@@ -1370,12 +1371,31 @@ def get_tp_group() -> GroupCoordinator:
+     return _TP
+ 
+ 
+-_MAMBA_BRANCH_GROUPS: list[GroupCoordinator] = []
++_MAMBA_BRANCH_GROUPS: dict[int, GroupCoordinator] = {}
++_MAMBA_PAIR: GroupCoordinator | None = None
+ 
+ 
+ def get_mamba_branch_group(rotation: int = 0) -> GroupCoordinator:
+     assert _MAMBA_BRANCH_GROUPS, "Mamba branch groups are not initialized"
+-    return _MAMBA_BRANCH_GROUPS[rotation % len(_MAMBA_BRANCH_GROUPS)]
++    if len(_MAMBA_BRANCH_GROUPS) == 1:
++        return _MAMBA_BRANCH_GROUPS[0]
++    return _MAMBA_BRANCH_GROUPS[rotation]
++
++
++def get_mamba_pair_group() -> GroupCoordinator:
++    if get_tp_group().world_size == 2:
++        return get_tp_group()
++    assert _MAMBA_PAIR is not None, "Mamba pair groups are not initialized"
++    return _MAMBA_PAIR
++
++
++def mamba_branch_ranks(
++    ranks: list[int], gate_size: int, rotation: int
++) -> tuple[list[int], list[int]]:
++    """Assign shards in physical rank order, including across a wraparound."""
++    rotation %= len(ranks)
++    rotated = ranks[rotation:] + ranks[:rotation]
++    return sorted(rotated[:gate_size]), sorted(rotated[gate_size:])
+ 
+ 
+ _DCP: GroupCoordinator | None = None
+@@ -1829,25 +1849,38 @@ def initialize_model_parallel(
+     if parallel_config.enable_sg_parallel and tensor_model_parallel_size > 2:
+         gate_size = parallel_config.tensor_parallel_gate_size
+         assert gate_size is not None
+-        rotations = tensor_model_parallel_size if parallel_config.sg_rotate_roles else 1
++        balanced = gate_size * 2 == tensor_model_parallel_size
++        # Equal branches swap roles without changing any group membership.
++        # Otherwise only multiples of gcd(gate_size, TP) can be reached.
++        rotations = range(1)
++        if parallel_config.sg_rotate_roles and not balanced:
++            step = math.gcd(gate_size, tensor_model_parallel_size)
++            rotations = range(0, tensor_model_parallel_size, step)
+         assert not _MAMBA_BRANCH_GROUPS
+-        for rotation in range(rotations):
+-            # Sort physical members for the process group. Weight shards use
+-            # the logical order starting at the rotation instead.
+-            rotated = [ranks[rotation:] + ranks[:rotation] for ranks in group_ranks]
++        for rotation in rotations:
+             branch_groups = [
+                 branch
+-                for ranks in rotated
+-                for branch in (sorted(ranks[:gate_size]), sorted(ranks[gate_size:]))
++                for ranks in group_ranks
++                for branch in mamba_branch_ranks(ranks, gate_size, rotation)
+             ]
+-            _MAMBA_BRANCH_GROUPS.append(
+-                init_model_parallel_group(
+-                    branch_groups,
+-                    get_world_group().local_rank,
+-                    backend,
+-                    group_name="mamba_branch",
+-                    use_device_communicator=False,
+-                )
++            _MAMBA_BRANCH_GROUPS[rotation] = init_model_parallel_group(
++                branch_groups,
++                get_world_group().local_rank,
++                backend,
++                group_name="mamba_branch",
++            )
++        if balanced:
++            global _MAMBA_PAIR
++            assert _MAMBA_PAIR is None
++            _MAMBA_PAIR = init_model_parallel_group(
++                [
++                    [ranks[i], ranks[i + gate_size]]
++                    for ranks in group_ranks
++                    for i in range(gate_size)
++                ],
++                get_world_group().local_rank,
++                backend,
++                group_name="mamba_pair",
+             )
+ 
+     # Build the DCP model-parallel groups.
+@@ -2104,20 +2137,24 @@ def get_tensor_model_parallel_gate_rank(rotation: int = 0) -> int:
+     """Return the current worker's rank within the Mamba gate."""
+     gate_size = get_tensor_model_parallel_gate_size()
+     tp_rank = get_tensor_model_parallel_rank()
+-    offset = (tp_rank - rotation) % get_tensor_model_parallel_world_size()
+-    if offset >= gate_size:
++    gate, _ = mamba_branch_ranks(
++        list(range(get_tensor_model_parallel_world_size())), gate_size, rotation
++    )
++    if tp_rank not in gate:
+         raise RuntimeError(f"Tensor-parallel rank {tp_rank} is outside the Mamba gate.")
+-    return offset
++    return gate.index(tp_rank)
+ 
+ 
+ def get_tensor_model_parallel_ssm_rank(rotation: int = 0) -> int:
+     """Return the current worker's rank within the Mamba SSM."""
+     gate_size = get_tensor_model_parallel_gate_size()
+     tp_rank = get_tensor_model_parallel_rank()
+-    offset = (tp_rank - rotation) % get_tensor_model_parallel_world_size()
+-    if offset < gate_size:
++    _, ssm = mamba_branch_ranks(
++        list(range(get_tensor_model_parallel_world_size())), gate_size, rotation
++    )
++    if tp_rank not in ssm:
+         raise RuntimeError(f"Tensor-parallel rank {tp_rank} is outside the Mamba SSM.")
+-    return offset - gate_size
++    return ssm.index(tp_rank)
+ 
+ 
+ def get_node_count() -> int:
+@@ -2128,7 +2165,11 @@ def get_node_count() -> int:
+ 
+ def destroy_model_parallel():
+     """Set the groups to none and destroy them."""
+-    for group in _MAMBA_BRANCH_GROUPS:
++    global _MAMBA_PAIR
++    if _MAMBA_PAIR is not None:
++        _MAMBA_PAIR.destroy()
++        _MAMBA_PAIR = None
++    for group in _MAMBA_BRANCH_GROUPS.values():
+         group.destroy()
+     _MAMBA_BRANCH_GROUPS.clear()
+ 
+diff --git a/vllm/engine/arg_utils.py b/vllm/engine/arg_utils.py
+index 9ff5c735b..8f1e0ec9d 100644
+--- a/vllm/engine/arg_utils.py
++++ b/vllm/engine/arg_utils.py
+@@ -473,6 +473,7 @@ class EngineArgs:
+     tensor_parallel_size: int = ParallelConfig.tensor_parallel_size
+     enable_sg_parallel: bool = ParallelConfig.enable_sg_parallel
+     sg_rotate_roles: bool = ParallelConfig.sg_rotate_roles
++    sg_custom_projections: bool = ParallelConfig.sg_custom_projections
+     tensor_parallel_ssm_size: int | None = ParallelConfig.tensor_parallel_ssm_size
+     tensor_parallel_gate_size: int | None = ParallelConfig.tensor_parallel_gate_size
+     prefill_context_parallel_size: int = ParallelConfig.prefill_context_parallel_size
+@@ -1021,6 +1022,9 @@ class EngineArgs:
+         parallel_group.add_argument(
+             "--sg-rotate-roles", **parallel_kwargs["sg_rotate_roles"]
+         )
++        parallel_group.add_argument(
++            "--sg-custom-projections", **parallel_kwargs["sg_custom_projections"]
++        )
+         parallel_group.add_argument(
+             "--tensor-parallel-ssm-size", **parallel_kwargs["tensor_parallel_ssm_size"]
+         )
+@@ -2113,6 +2117,7 @@ class EngineArgs:
+             tensor_parallel_size=self.tensor_parallel_size,
+             enable_sg_parallel=self.enable_sg_parallel,
+             sg_rotate_roles=self.sg_rotate_roles,
++            sg_custom_projections=self.sg_custom_projections,
+             tensor_parallel_ssm_size=self.tensor_parallel_ssm_size,
+             tensor_parallel_gate_size=self.tensor_parallel_gate_size,
+             prefill_context_parallel_size=self.prefill_context_parallel_size,
+diff --git a/vllm/model_executor/layers/fused_moe/fused_moe.py b/vllm/model_executor/layers/fused_moe/fused_moe.py
+index 62cf12ea2..0c81f638b 100644
+--- a/vllm/model_executor/layers/fused_moe/fused_moe.py
++++ b/vllm/model_executor/layers/fused_moe/fused_moe.py
+@@ -534,6 +534,10 @@ def fused_moe_kernel(
+                 else:
+                     accumulator += tl.dot(a, b)
+         else:
++            # Jamba can keep unquantized BF16 expert weights in their
++            # checkpoint dtype while computing in full FP32.
++            if a.dtype == tl.float32 and b.dtype == tl.bfloat16:
++                b = b.to(tl.float32)
+             accumulator += tl.dot(a, b)
+         # Advance the ptrs to the next K block.
+         a_ptrs += BLOCK_SIZE_K * stride_ak
+diff --git a/vllm/model_executor/layers/mamba/mamba_mixer.py b/vllm/model_executor/layers/mamba/mamba_mixer.py
+index b5fd5a9c0..e55a0a5ca 100644
+--- a/vllm/model_executor/layers/mamba/mamba_mixer.py
++++ b/vllm/model_executor/layers/mamba/mamba_mixer.py
+@@ -17,10 +17,7 @@ from vllm.model_executor.layers.linear import (
+     RowParallelLinear,
+ )
+ from vllm.model_executor.layers.mamba.abstract import MambaBase
+-from vllm.model_executor.layers.mamba.mamba_sg import (
+-    MambaSGExchange,
+-    MambaSGInputProjection,
+-)
++from vllm.model_executor.layers.mamba.mamba_sg import MambaSGExchange
+ from vllm.model_executor.layers.mamba.mamba_utils import (
+     MambaStateDtypeCalculator,
+     MambaStateShapeCalculator,
+@@ -115,14 +112,8 @@ class MambaMixer(MambaBase, PluggableLayer):
+                 prefix=f"{prefix}.in_proj",
+             )
+         else:
+-            self.in_proj = MambaSGInputProjection(
+-                hidden_size,
+-                intermediate_size,
+-                is_gate=False,
+-                bias=use_bias,
+-                prefix=f"{prefix}.in_proj",
+-                tp_size=tp_size,
+-                tp_rank=tp_rank,
++            self.in_proj = sg_exchange.make_in_proj(
++                hidden_size, bias=use_bias, prefix=f"{prefix}.in_proj"
+             )
+ 
+         # selective projection used to make dt, B and C input dependent
+@@ -234,7 +225,7 @@ class MambaMixer(MambaBase, PluggableLayer):
+             x = x.contiguous()
+         ssm_params = self.x_proj(x)[0]
+         if self.sg_exchange is not None:
+-            self.sg_exchange.reduce(ssm_params)
++            ssm_params = self.sg_exchange.reduce(ssm_params)
+         time_step, B, C = torch.split(
+             ssm_params,
+             [self.time_step_rank, self.ssm_state_size, self.ssm_state_size],
+@@ -326,7 +317,7 @@ class MambaMixer(MambaBase, PluggableLayer):
+             # V1 profile run
+             if self.sg_exchange is not None:
+                 self.sg_exchange.project(
+-                    hidden_states_BC, output, self.out_proj, hidden_states.shape[0]
++                    hidden_states_BC.T, output, self.out_proj, hidden_states.shape[0]
+                 )
+                 return
+             hidden_states_BC = hidden_states_BC.contiguous()
+@@ -492,7 +483,7 @@ class MambaMixer(MambaBase, PluggableLayer):
+         # 5. Final output projection
+         if self.sg_exchange is not None:
+             self.sg_exchange.project(
+-                scan_outputs_combined, output, self.out_proj, num_actual_tokens
++                scan_outputs_combined.T, output, self.out_proj, num_actual_tokens
+             )
+             return
+         if self.is_lora_enabled:  # Lora kernel requires contiguous tensor.
+diff --git a/vllm/model_executor/layers/mamba/mamba_mixer_gate.py b/vllm/model_executor/layers/mamba/mamba_mixer_gate.py
+index 89e0dc9d9..9c57969b0 100644
+--- a/vllm/model_executor/layers/mamba/mamba_mixer_gate.py
++++ b/vllm/model_executor/layers/mamba/mamba_mixer_gate.py
+@@ -5,10 +5,7 @@ import torch
+ 
+ from vllm.config import get_current_vllm_config
+ from vllm.model_executor.custom_op import PluggableLayer
+-from vllm.model_executor.layers.mamba.mamba_sg import (
+-    MambaSGExchange,
+-    MambaSGInputProjection,
+-)
++from vllm.model_executor.layers.mamba.mamba_sg import MambaSGExchange
+ from vllm.utils.torch_utils import _encode_layer_name
+ 
+ 
+@@ -28,14 +25,8 @@ class MambaMixerGate(PluggableLayer):
+         super().__init__()
+         self.prefix = prefix
+         self.exchange = sg_exchange
+-        self.in_proj = MambaSGInputProjection(
+-            hidden_size,
+-            intermediate_size,
+-            is_gate=True,
+-            bias=use_bias,
+-            prefix=f"{prefix}.in_proj",
+-            tp_size=self.exchange.tp_size,
+-            tp_rank=self.exchange.tp_rank,
++        self.in_proj = self.exchange.make_in_proj(
++            hidden_size, bias=use_bias, prefix=f"{prefix}.in_proj"
+         )
+         self.out_proj = self.exchange.make_out_proj(
+             hidden_size, bias=use_bias, prefix=f"{prefix}.out_proj"
+@@ -53,6 +44,4 @@ class MambaMixerGate(PluggableLayer):
+ 
+     def forward_impl(self, hidden_states: torch.Tensor, output: torch.Tensor):
+         gate = torch.nn.functional.silu(self.in_proj(hidden_states)[0])
+-        self.exchange.project(
+-            gate.transpose(0, 1), output, self.out_proj, gate.shape[0]
+-        )
++        self.exchange.project(gate, output, self.out_proj, gate.shape[0])
+diff --git a/vllm/model_executor/layers/mamba/mamba_sg.py b/vllm/model_executor/layers/mamba/mamba_sg.py
+index 3f2a73aa1..19ada1cbe 100644
+--- a/vllm/model_executor/layers/mamba/mamba_sg.py
++++ b/vllm/model_executor/layers/mamba/mamba_sg.py
+@@ -5,15 +5,22 @@ from typing import TYPE_CHECKING
+ 
+ import torch
+ 
++from vllm import envs
+ from vllm.distributed.parallel_state import (
++    GroupCoordinator,
+     get_mamba_branch_group,
+-    get_tensor_model_parallel_gate_rank,
++    get_mamba_pair_group,
+     get_tensor_model_parallel_gate_size,
+-    get_tensor_model_parallel_ssm_rank,
+     get_tensor_model_parallel_ssm_size,
+     get_tp_group,
++    mamba_branch_ranks,
+ )
+-from vllm.model_executor.layers.linear import ColumnParallelLinear, RowParallelLinear
++from vllm.model_executor.layers.linear import (
++    ColumnParallelLinear,
++    RowParallelLinear,
++    UnquantizedLinearMethod,
++)
++from vllm.model_executor.layers.mamba.ops.sg_projection import sg_projection
+ from vllm.model_executor.parameter import BasevLLMParameter
+ from vllm.platforms import current_platform
+ 
+@@ -21,6 +28,51 @@ if TYPE_CHECKING:
+     from vllm.config import ParallelConfig
+ 
+ 
++class SGProjectionMethod(UnquantizedLinearMethod):
++    """Keep both copies of a split projection cheap to read during decode.
++
++    A checkpoint may contain half-precision weights upcast to FP32. Pack
++    only matrices that round-trip exactly. Activations and accumulation
++    stay in FP32 for an FP32 model.
++    """
++
++    def process_weights_after_loading(self, layer: torch.nn.Module) -> None:
++        super().process_weights_after_loading(layer)
++        weight = layer.weight
++        if (
++            current_platform.is_cuda()
++            and weight.is_cuda
++            and weight.dtype == torch.float32
++            and not getattr(weight, "_vllm_is_uva_offloaded", False)
++            and not envs.VLLM_BATCH_INVARIANT
++        ):
++            for dtype in (torch.float16, torch.bfloat16):
++                packed = weight.to(dtype)
++                if torch.equal(weight, packed.float()):
++                    weight.data = packed
++                    break
++
++    def apply(
++        self, layer: torch.nn.Module, x: torch.Tensor, bias: torch.Tensor | None = None
++    ) -> torch.Tensor:
++        weight = layer.weight
++        if (
++            x.is_cuda
++            and current_platform.is_cuda()
++            and x.ndim == 2
++            and 0 < x.shape[0] <= 4
++            and bias is None
++            and 512 <= weight.shape[1] <= 8192
++            and x.is_contiguous()
++            and weight.is_contiguous()
++            and not envs.VLLM_BATCH_INVARIANT
++        ):
++            return sg_projection(x, weight)
++        if x.dtype != weight.dtype:
++            return torch.nn.functional.linear(x, weight.to(x.dtype), bias)
++        return super().apply(layer, x, bias)
++
++
+ class MambaSGExchange:
+     """Exchange matching gate and scan channels between Mamba branches."""
+ 
+@@ -30,58 +82,95 @@ class MambaSGExchange:
+     ) -> "MambaSGExchange | None":
+         if not parallel_config.enable_sg_parallel:
+             return None
++        gate_size = parallel_config.tensor_parallel_gate_size
++        assert gate_size is not None
++        # Consecutive mixers take consecutive *sets* of gate slots. Any
++        # prefix of this schedule assigns at most one extra mixer per rank.
++        rotation = mixer_index * gate_size if parallel_config.sg_rotate_roles else 0
+         return cls(
+             intermediate_size,
+-            rotation=mixer_index if parallel_config.sg_rotate_roles else 0,
++            rotation=rotation,
++            use_custom_projections=parallel_config.sg_custom_projections,
+         )
+ 
+-    def __init__(self, intermediate_size: int, *, rotation: int = 0):
++    def __init__(
++        self,
++        intermediate_size: int,
++        *,
++        rotation: int = 0,
++        use_custom_projections: bool = False,
++    ):
++        self.use_custom_projections = use_custom_projections
+         gate_size = get_tensor_model_parallel_gate_size()
+         ssm_size = get_tensor_model_parallel_ssm_size()
+         tp_group = get_tp_group()
+         tp_size = tp_group.world_size
+         rotation %= tp_size
+-        self.is_gate = (tp_group.rank_in_group - rotation) % tp_size < gate_size
+-        self.exchange_group = tp_group.device_group
++        gate, ssm = mamba_branch_ranks(list(range(tp_size)), gate_size, rotation)
++        self.is_gate = tp_group.rank_in_group in gate
++        branch, peers = (gate, ssm) if self.is_gate else (ssm, gate)
+         self.intermediate_size = intermediate_size
+-        self.tp_size = gate_size if self.is_gate else ssm_size
+-        self.tp_rank = (
+-            get_tensor_model_parallel_gate_rank(rotation)
+-            if self.is_gate
+-            else get_tensor_model_parallel_ssm_rank(rotation)
+-        )
++        self.tp_size = len(branch)
++        self.tp_rank = branch.index(tp_group.rank_in_group)
+         self.branch_group = (
+-            get_mamba_branch_group(rotation).device_group if self.tp_size > 1 else None
++            get_mamba_branch_group(rotation) if self.tp_size > 1 else None
+         )
+         self.uneven = gate_size != ssm_size
++        self.exchange_group = tp_group if self.uneven else get_mamba_pair_group()
+ 
+         width = intermediate_size // self.tp_size
+         start = self.tp_rank * width
+         end = start + width
+-
+-        peer_size = ssm_size if self.is_gate else gate_size
+-        peer_width = intermediate_size // peer_size
+-        first_peer = rotation + (gate_size if self.is_gate else 0)
++        peer_width = intermediate_size // len(peers)
+         self.split_sizes = [0] * tp_size
+-        wrapped_channels = 0
+-        for peer_rank in range(peer_size):
++        for peer_rank, peer in enumerate(peers):
+             lo = max(start, peer_rank * peer_width)
+             hi = min(end, (peer_rank + 1) * peer_width)
+-            channels = max(0, hi - lo)
+-            peer = first_peer + peer_rank
+-            self.split_sizes[peer % tp_size] = channels
+-            if peer >= tp_size:
+-                wrapped_channels += channels
+-        self.peer_order_shift = wrapped_channels % width
+-
+-    def reduce(self, value: torch.Tensor) -> None:
+-        if self.branch_group is not None:
+-            torch.distributed.all_reduce(value, group=self.branch_group)
++            self.split_sizes[peer] = max(0, hi - lo)
++
++    @staticmethod
++    def _reduce(
++        group: GroupCoordinator,
++        value: torch.Tensor,
++        op: torch.distributed.ReduceOp = torch.distributed.ReduceOp.SUM,
++        out: torch.Tensor | None = None,
++    ) -> torch.Tensor:
++        # Use the current CUDA stream and write the final sum directly to
++        # vLLM's output buffer when the group has a PyNCCL communicator.
++        comm = getattr(group.device_communicator, "pynccl_comm", None)
++        if comm is not None and not comm.disabled:
++            return comm.all_reduce(value, out_tensor=out, op=op)
++        torch.distributed.all_reduce(value, op=op, group=group.device_group)
++        if out is not None:
++            out.copy_(value)
++            return out
++        return value
++
++    def reduce(self, value: torch.Tensor) -> torch.Tensor:
++        if self.branch_group is None:
++            return value
++        return self._reduce(self.branch_group, value)
++
++    def make_in_proj(
++        self, hidden_size: int, *, bias: bool, prefix: str
++    ) -> "MambaSGInputProjection":
++        proj = MambaSGInputProjection(
++            hidden_size,
++            self.intermediate_size,
++            is_gate=self.is_gate,
++            bias=bias,
++            tp_size=self.tp_size,
++            tp_rank=self.tp_rank,
++            prefix=prefix,
++        )
++        if self.use_custom_projections:
++            proj.quant_method = SGProjectionMethod()
++        return proj
+ 
+     def make_out_proj(
+         self, hidden_size: int, *, bias: bool, prefix: str
+     ) -> RowParallelLinear:
+-        return RowParallelLinear(
++        proj = RowParallelLinear(
+             self.intermediate_size,
+             hidden_size,
+             bias=bias,
+@@ -93,6 +182,10 @@ class MambaSGExchange:
+             prefix=prefix,
+         )
+ 
++        if self.use_custom_projections:
++            proj.quant_method = SGProjectionMethod()
++        return proj
++
+     def project(
+         self,
+         local: torch.Tensor,
+@@ -101,26 +194,28 @@ class MambaSGExchange:
+         num_tokens: int,
+     ) -> None:
+         if num_tokens < output.shape[0]:
+-            local = torch.nn.functional.pad(local, (0, output.shape[0] - num_tokens))
+-        # All-to-all orders shards by physical peer rank. The wrapped peers
+-        # hold the last logical channels but come first in physical order.
+-        send = (
+-            local.roll(self.peer_order_shift, dims=0)
+-            if self.peer_order_shift
+-            else local.contiguous()
+-        )
+-        recv = torch.empty_like(send)
+-        torch.distributed.all_to_all_single(
+-            recv,
+-            send,
+-            output_split_sizes=self.split_sizes,
+-            input_split_sizes=self.split_sizes,
+-            group=self.exchange_group,
+-        )
+-        gated = send * recv
+-        if self.peer_order_shift:
+-            gated = gated.roll(-self.peer_order_shift, dims=0)
+-        gated = gated.transpose(0, 1).contiguous()
++            local = torch.nn.functional.pad(
++                local, (0, 0, 0, output.shape[0] - num_tokens)
++            )
++        if not self.uneven:
++            # The matching SSM and gate shards form a two-rank product.
++            # Keep token-major layout all the way through the projection.
++            gated = self._reduce(
++                self.exchange_group,
++                local.contiguous(),
++                torch.distributed.ReduceOp.PRODUCT,
++            )
++        else:
++            send = local.T.contiguous()
++            recv = torch.empty_like(send)
++            torch.distributed.all_to_all_single(
++                recv,
++                send,
++                output_split_sizes=self.split_sizes,
++                input_split_sizes=self.split_sizes,
++                group=self.exchange_group.device_group,
++            )
++            gated = recv.mul_(send).T.contiguous()
+ 
+         # Different shard boundaries introduce different rounding in the
+         # branch-local sums. Accumulate those projections in FP32.
+@@ -134,10 +229,13 @@ class MambaSGExchange:
+             bias = out_proj.bias
+         else:
+             projected, bias = out_proj(gated)
+-        self.reduce(projected)
++        if self.branch_group is not None:
++            dst = output if projected.dtype == output.dtype else None
++            projected = self._reduce(self.branch_group, projected, out=dst)
+         if bias is not None:
+             projected.add_(bias)
+-        output.copy_(projected)
++        if projected is not output:
++            output.copy_(projected)
+ 
+ 
+ class MambaSGInputProjection(ColumnParallelLinear):
+diff --git a/vllm/model_executor/layers/mamba/ops/sg_projection.py b/vllm/model_executor/layers/mamba/ops/sg_projection.py
+new file mode 100644
+index 000000000..d7289ef88
+--- /dev/null
++++ b/vllm/model_executor/layers/mamba/ops/sg_projection.py
+@@ -0,0 +1,34 @@
++# SPDX-License-Identifier: Apache-2.0
++# SPDX-FileCopyrightText: Copyright contributors to the vLLM project
++
++import torch
++
++from vllm.triton_utils import tl, triton
++
++
++@triton.jit
++def _sg_projection(
++    x,
++    weight,
++    out,
++    tokens: tl.constexpr,
++    rows: tl.constexpr,
++    cols: tl.constexpr,
++    block: tl.constexpr,
++):
++    row = tl.program_id(0)
++    k = tl.arange(0, block)
++    w = tl.load(weight + row * cols + k, k < cols, other=0.0).to(tl.float32)
++    for t in tl.static_range(tokens):
++        v = tl.load(x + t * cols + k, k < cols, other=0.0).to(tl.float32)
++        tl.store(out + t * rows + row, tl.sum(w * v, axis=0))
++
++
++def sg_projection(x: torch.Tensor, weight: torch.Tensor) -> torch.Tensor:
++    """Read each weight row once across a small decode batch."""
++    rows, cols = weight.shape
++    y = x.new_empty((x.shape[0], rows))
++    _sg_projection[(rows,)](
++        x, weight, y, x.shape[0], rows, cols, triton.next_power_of_2(cols), num_warps=8
++    )
++    return y
+diff --git a/vllm/model_executor/models/jamba.py b/vllm/model_executor/models/jamba.py
+index 10f737ea0..9bbfd668e 100644
+--- a/vllm/model_executor/models/jamba.py
++++ b/vllm/model_executor/models/jamba.py
+@@ -43,6 +43,7 @@ from vllm.model_executor.layers.vocab_parallel_embedding import (
+ )
+ from vllm.model_executor.model_loader.weight_utils import default_weight_loader
+ from vllm.model_executor.models.llama import LlamaMLP as JambaMLP
++from vllm.platforms import current_platform
+ from vllm.sequence import IntermediateTensors
+ 
+ from .interfaces import (
+@@ -89,6 +90,10 @@ class JambaMoE(nn.Module):
+                 prefix=f"{prefix}.router",
+             )
+ 
++        # In FP32 the experts alone exceed the capacity of many TP groups.
++        # Keep the original BF16 weights and expand at the Triton tile load.
++        if getattr(config, "jamba_bf16_expert_storage", False):
++            params_dtype = torch.bfloat16
+         self.experts = FusedMoE(
+             self.num_total_experts,
+             self.top_k,
+@@ -329,6 +334,20 @@ class JambaModel(nn.Module):
+         quant_config = vllm_config.quant_config
+ 
+         self.config = config
++        self.bf16_expert_storage = getattr(config, "jamba_bf16_expert_storage", False)
++        if self.bf16_expert_storage and (
++            model_config.dtype != torch.float32
++            or quant_config is not None
++            or not current_platform.is_cuda()
++            or vllm_config.kernel_config.moe_backend != "triton"
++            or vllm_config.parallel_config.enable_expert_parallel
++            or vllm_config.lora_config is not None
++        ):
++            raise ValueError(
++                "jamba_bf16_expert_storage requires unquantized FP32 CUDA "
++                "inference with --moe-backend triton, no expert parallelism "
++                "and no LoRA."
++            )
+ 
+         self.vocab_size = config.vocab_size
+ 
+@@ -483,6 +502,14 @@ class JambaModel(nn.Module):
+                         continue
+                     name = name.replace(weight_name, param_name)
+                     param = params_dict[name]
++                    if (
++                        self.bf16_expert_storage
++                        and loaded_weight.dtype != torch.bfloat16
++                    ):
++                        raise ValueError(
++                            "jamba_bf16_expert_storage requires a checkpoint "
++                            f"with BF16 experts, got {loaded_weight.dtype} for {name}."
++                        )
+                     weight_loader = param.weight_loader
+                     weight_loader(
+                         param,
+diff --git a/vllm/v1/attention/backends/mamba_attn.py b/vllm/v1/attention/backends/mamba_attn.py
+index 16e292e21..e8f40ce97 100644
+--- a/vllm/v1/attention/backends/mamba_attn.py
++++ b/vllm/v1/attention/backends/mamba_attn.py
+@@ -475,7 +475,9 @@ class BaseMambaAttentionMetadataBuilder(AttentionMetadataBuilder[M], abc.ABC):
+             state_indices_tensor_d = state_indices_tensor_d[
+                 :, : 1 + self.num_spec_tokens
+             ]
+-            state_indices_tensor_p = state_indices_tensor_p[:, 0]
++            # The non-APC selective scan reads a flat array. A padded block
++            # table leaves gaps in its first column. Pack it once per group.
++            state_indices_tensor_p = state_indices_tensor_p[:, 0].contiguous()
+ 
+         # Sometimes even with specdec enabled we get single-token prefill chunks that
+         # should be treated as decodes but don't have num_accepted_tokens set.
+@@ -667,7 +669,8 @@ class BaseMambaAttentionMetadataBuilder(AttentionMetadataBuilder[M], abc.ABC):
+             state_indices_tensor_d = state_indices_tensor_d[
+                 :, : 1 + self.num_spec_tokens
+             ]
+-            state_indices_tensor_p = state_indices_tensor_p[:, 0]
++            # Preserve the same flat layout when reusing prefill metadata.
++            state_indices_tensor_p = state_indices_tensor_p[:, 0].contiguous()
+ 
+         new_metadata = replace(
+             metadata,
+diff --git a/vllm/v1/core/kv_cache_utils.py b/vllm/v1/core/kv_cache_utils.py
+index 9ef5c0870..8f312dcc0 100644
+--- a/vllm/v1/core/kv_cache_utils.py
++++ b/vllm/v1/core/kv_cache_utils.py
+@@ -2048,6 +2048,37 @@ def _project_kv_cache_groups_to_worker(
+     return projected_groups
+ 
+ 
++def _merge_rotated_mamba_groups(
++    workers: list[list[KVCacheGroupSpec]],
++) -> list[list[KVCacheGroupSpec]]:
++    """Reuse empty slots left by gate layers in hybrid cache groups.
++
++    In Jamba the attention layers still set the width of the memory pool.
++    Combine SSM groups only when they fit that pool on every worker.
++    All workers must make the same merges to preserve block table indices.
++    """
++    widths = [
++        max((len(g.layer_names) for g in groups), default=0) for groups in workers
++    ]
++    merged: list[list[KVCacheGroupSpec]] = [[] for _ in workers]
++    for column in zip(*workers, strict=True):
++        spec = column[0].kv_cache_spec
++        for i, previous in enumerate(merged[0]):
++            if not isinstance(spec, MambaSpec) or previous.kv_cache_spec != spec:
++                continue
++            if all(
++                len(groups[i].layer_names) + len(group.layer_names) <= width
++                for groups, group, width in zip(merged, column, widths, strict=True)
++            ):
++                for groups, group in zip(merged, column, strict=True):
++                    groups[i].layer_names.extend(group.layer_names)
++                break
++        else:
++            for groups, group in zip(merged, column, strict=True):
++                groups.append(group)
++    return merged
++
++
+ def get_kv_cache_configs(
+     vllm_config: VllmConfig,
+     kv_cache_specs: list[dict[str, KVCacheSpec]],
+@@ -2112,6 +2143,10 @@ def get_kv_cache_configs(
+         _project_kv_cache_groups_to_worker(global_kv_cache_groups, worker_spec)
+         for worker_spec in kv_cache_specs
+     ]
++    if vllm_config.parallel_config.sg_rotate_roles:
++        projected_groups_per_worker = _merge_rotated_mamba_groups(
++            projected_groups_per_worker
++        )
+     # Empty groups preserve indices in the worker config but need no memory.
+     memory_groups_per_worker = [
+         groups if worker_spec else []

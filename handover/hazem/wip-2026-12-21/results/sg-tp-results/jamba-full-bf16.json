@@ -1,0 +1,259 @@
+{
+  "settings": {
+    "model": "/tmp/huggingface-cache/hub/models--ai21labs--Jamba-v0.1/snapshots/9efd11575ba791d9e3d25d4c8b670e78506b2df7",
+    "tp": 4,
+    "gate": 2,
+    "dtype": "bfloat16",
+    "cpu_offload_gb": 0,
+    "enforce_eager": true,
+    "include_fixed": false,
+    "pack_jamba_experts": false,
+    "batches": [
+      1,
+      2,
+      4
+    ],
+    "tokens": 16,
+    "repeats": 5,
+    "output": "/tmp/sg-perf/final-jamba-bf.json",
+    "worker": null
+  },
+  "prompts": [
+    "The capital of Germany is",
+    "In the morning, the river",
+    "The mathematician explained the proof and then wrote on the board",
+    "In a surprising discovery, scientists found"
+  ],
+  "tp": {
+    "ranks": [
+      {
+        "ssm_layers": 28,
+        "weight_bytes": 25788980992,
+        "cache_blocks": 1638,
+        "cache_groups": 8
+      },
+      {
+        "ssm_layers": 28,
+        "weight_bytes": 25788980992,
+        "cache_blocks": 1638,
+        "cache_groups": 8
+      },
+      {
+        "ssm_layers": 28,
+        "weight_bytes": 25788980992,
+        "cache_blocks": 1638,
+        "cache_groups": 8
+      },
+      {
+        "ssm_layers": 28,
+        "weight_bytes": 25788980992,
+        "cache_blocks": 1638,
+        "cache_groups": 8
+      }
+    ],
+    "timings": {
+      "1": {
+        "decode_ms": 36.60573666760077,
+        "request_ms": 587.9568269010633,
+        "decode_samples_ms": [
+          36.44317886792123,
+          37.407775463846825,
+          36.62330412771553,
+          36.60573666760077,
+          36.5957703984653
+        ],
+        "request_samples_ms": [
+          585.7655110303313,
+          601.5228989999741,
+          587.6087660435587,
+          589.2059329198673,
+          587.9568269010633
+        ]
+      },
+      "2": {
+        "decode_ms": 39.655605726875365,
+        "request_ms": 669.8232849594206,
+        "decode_samples_ms": [
+          39.68332780059427,
+          39.655605726875365,
+          39.57182973778496,
+          39.57278019903848,
+          39.82774106940875
+        ],
+        "request_samples_ms": [
+          670.2936610672623,
+          669.8232849594206,
+          668.803134933114,
+          669.4144969806075,
+          672.9974810732529
+        ]
+      },
+      "4": {
+        "decode_ms": 40.35517539984236,
+        "request_ms": 683.3873300347477,
+        "decode_samples_ms": [
+          41.28608726120243,
+          40.62828819733113,
+          40.24633839726448,
+          40.35517539984236,
+          40.34814540452013
+        ],
+        "request_samples_ms": [
+          697.5152500672266,
+          687.7869080053642,
+          681.6551360534504,
+          683.3873300347477,
+          682.7678909758106
+        ]
+      }
+    },
+    "ids": [
+      [
+        13944,
+        62959,
+        1808,
+        5571
+      ],
+      [
+        1543,
+        1808,
+        9339,
+        1543
+      ],
+      [
+        62959,
+        1808,
+        50917,
+        2262
+      ],
+      [
+        1885,
+        1808,
+        3646,
+        3403
+      ]
+    ]
+  },
+  "rotated": {
+    "ranks": [
+      {
+        "ssm_layers": 14,
+        "weight_bytes": 26258734976,
+        "cache_blocks": 819,
+        "cache_groups": 5
+      },
+      {
+        "ssm_layers": 14,
+        "weight_bytes": 26258734976,
+        "cache_blocks": 819,
+        "cache_groups": 5
+      },
+      {
+        "ssm_layers": 14,
+        "weight_bytes": 26258734976,
+        "cache_blocks": 819,
+        "cache_groups": 5
+      },
+      {
+        "ssm_layers": 14,
+        "weight_bytes": 26258734976,
+        "cache_blocks": 819,
+        "cache_groups": 5
+      }
+    ],
+    "timings": {
+      "1": {
+        "decode_ms": 30.833550333045423,
+        "request_ms": 495.4131949925795,
+        "decode_samples_ms": [
+          30.830866602870326,
+          30.852515064179897,
+          30.833550333045423,
+          30.921660534416635,
+          30.43052312762787
+        ],
+        "request_samples_ms": [
+          495.0705429073423,
+          495.4131949925795,
+          496.97055597789586,
+          496.0948509396985,
+          488.46611101180315
+        ],
+        "decode_speedup": 1.1872047257681217,
+        "request_speedup": 1.1868009024464314
+      },
+      "2": {
+        "decode_ms": 31.057042667331796,
+        "request_ms": 527.0268569001928,
+        "decode_samples_ms": [
+          31.307738126876455,
+          31.565593796161313,
+          31.057042667331796,
+          30.08733973062287,
+          29.79557280583928
+        ],
+        "request_samples_ms": [
+          530.8119859546423,
+          536.2159030046314,
+          527.0268569001928,
+          512.2880659764633,
+          507.73003697395325
+        ],
+        "decode_speedup": 1.2768635491681313,
+        "request_speedup": 1.2709471560882337
+      },
+      "4": {
+        "decode_ms": 32.56109833406905,
+        "request_ms": 551.403827033937,
+        "decode_samples_ms": [
+          32.35007439895222,
+          32.840463666555785,
+          32.60358920476089,
+          32.56109833406905,
+          31.92293532968809
+        ],
+        "request_samples_ms": [
+          547.5710380123928,
+          554.7479669330642,
+          551.403827033937,
+          552.6905140141025,
+          541.3415799848735
+        ],
+        "decode_speedup": 1.2393677567570955,
+        "request_speedup": 1.239359062324186
+      }
+    },
+    "ids": [
+      [
+        13944,
+        62959,
+        1808,
+        5571
+      ],
+      [
+        1543,
+        1808,
+        9339,
+        1543
+      ],
+      [
+        62959,
+        1808,
+        50917,
+        2262
+      ],
+      [
+        1885,
+        1808,
+        1808,
+        1808
+      ]
+    ],
+    "accuracy": {
+      "same_tokens": false,
+      "elements": 983040,
+      "rmse": 0.4024399709452204,
+      "max_abs": 2.8203125
+    }
+  }
+}

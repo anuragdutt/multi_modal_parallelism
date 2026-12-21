@@ -1,0 +1,146 @@
+diff --git a/tests/kernels/mamba/test_mamba_ssm.py b/tests/kernels/mamba/test_mamba_ssm.py
+index 8274701..261b243 100644
+--- a/tests/kernels/mamba/test_mamba_ssm.py
++++ b/tests/kernels/mamba/test_mamba_ssm.py
+@@ -13,7 +13,6 @@ from vllm.model_executor.layers.mamba.ops.mamba_ssm import (
+     selective_scan_fn,
+     selective_state_update,
+ )
+-from vllm.model_executor.layers.mamba.ops.sg_projection import normalize_ssm
+ from vllm.platforms import current_platform
+ from vllm.utils.torch_utils import set_random_seed
+ from vllm.v1.attention.backends.utils import NULL_BLOCK_ID
+@@ -54,23 +53,6 @@ def test_sg_projection_preserves_fp32_weights_and_output(storage):
+         torch.testing.assert_close(result, expected, rtol=1e-5, atol=1e-5)
+ 
+ 
+-@pytest.mark.skipif(not current_platform.is_cuda(), reason="CUDA Jamba SG norms")
+-def test_sg_normalizes_three_independent_ssm_parameters():
+-    set_random_seed(0)
+-    widths = (160, 16, 16)
+-    x = torch.randn(5, sum(widths), device=DEVICE)
+-    weights = [torch.randn(n, device=DEVICE) for n in widths]
+-    expected = torch.cat(
+-        [
+-            F.rms_norm(part, (part.size(-1),), w, eps=1e-6)
+-            for part, w in zip(x.split(widths, -1), weights, strict=True)
+-        ],
+-        dim=-1,
+-    )
+-    normalize_ssm(x, *weights, 1e-6)
+-    torch.testing.assert_close(x, expected)
+-
+-
+ def selective_scan_ref(
+     u,
+     delta,
+diff --git a/vllm/model_executor/layers/mamba/mamba_mixer.py b/vllm/model_executor/layers/mamba/mamba_mixer.py
+index fe90118..b465b5e 100644
+--- a/vllm/model_executor/layers/mamba/mamba_mixer.py
++++ b/vllm/model_executor/layers/mamba/mamba_mixer.py
+@@ -31,7 +31,6 @@ from vllm.model_executor.layers.mamba.ops.causal_conv1d import (
+     causal_conv1d_update,
+ )
+ from vllm.model_executor.layers.mamba.ops.mamba_ssm import selective_scan_fn
+-from vllm.model_executor.layers.mamba.ops.sg_projection import normalize_ssm
+ from vllm.model_executor.layers.mamba.ops.ssu_dispatch import selective_state_update
+ from vllm.model_executor.utils import set_weight_attrs
+ from vllm.platforms import current_platform
+@@ -86,12 +85,6 @@ class MambaMixer(MambaBase, PluggableLayer):
+         self.time_step_rank = time_step_rank
+         self.ssm_state_size = ssm_state_size
+         self.use_rms_norm = use_rms_norm
+-        self.fuse_sg_norms = (
+-            sg_exchange is not None
+-            and use_rms_norm
+-            and rms_norm_has_weight
+-            and current_platform.is_cuda()
+-        )
+         self.activation = activation
+         self.is_lora_enabled = is_lora_enabled
+         self.conv_kernel_size = conv_kernel_size
+@@ -242,21 +235,12 @@ class MambaMixer(MambaBase, PluggableLayer):
+         ssm_params = self.x_proj(x)[0]
+         if self.sg_exchange is not None:
+             ssm_params = self.sg_exchange.reduce(ssm_params)
+-        if self.fuse_sg_norms:
+-            assert self.dt_layernorm and self.b_layernorm and self.c_layernorm
+-            normalize_ssm(
+-                ssm_params,
+-                self.dt_layernorm.weight,
+-                self.b_layernorm.weight,
+-                self.c_layernorm.weight,
+-                self.dt_layernorm.variance_epsilon,
+-            )
+         time_step, B, C = torch.split(
+             ssm_params,
+             [self.time_step_rank, self.ssm_state_size, self.ssm_state_size],
+             dim=-1,
+         )
+-        if self.use_rms_norm and not self.fuse_sg_norms:
++        if self.use_rms_norm:
+             assert self.dt_layernorm is not None
+             assert self.b_layernorm is not None
+             assert self.c_layernorm is not None
+diff --git a/vllm/model_executor/layers/mamba/ops/sg_projection.py b/vllm/model_executor/layers/mamba/ops/sg_projection.py
+index 89d968c..d7289ef 100644
+--- a/vllm/model_executor/layers/mamba/ops/sg_projection.py
++++ b/vllm/model_executor/layers/mamba/ops/sg_projection.py
+@@ -32,57 +32,3 @@ def sg_projection(x: torch.Tensor, weight: torch.Tensor) -> torch.Tensor:
+         x, weight, y, x.shape[0], rows, cols, triton.next_power_of_2(cols), num_warps=8
+     )
+     return y
+-
+-
+-@triton.jit
+-def _normalize_part(x, w, eps, size: tl.constexpr, block: tl.constexpr):
+-    k = tl.arange(0, block)
+-    v = tl.load(x + k, k < size, other=0.0).to(tl.float32)
+-    weight = tl.load(w + k, k < size, other=0.0).to(tl.float32)
+-    inv_rms = tl.rsqrt(tl.sum(v * v, axis=0) / size + eps)
+-    tl.store(x + k, v * inv_rms * weight, k < size)
+-
+-
+-@triton.jit
+-def _normalize_ssm(
+-    x,
+-    dt_weight,
+-    b_weight,
+-    c_weight,
+-    eps,
+-    dt: tl.constexpr,
+-    state: tl.constexpr,
+-    block_dt: tl.constexpr,
+-    block_state: tl.constexpr,
+-):
+-    row = x + tl.program_id(0) * (dt + 2 * state)
+-    part = tl.program_id(1)
+-    if part == 0:
+-        _normalize_part(row, dt_weight, eps, dt, block_dt)
+-    elif part == 1:
+-        _normalize_part(row + dt, b_weight, eps, state, block_state)
+-    else:
+-        _normalize_part(row + dt + state, c_weight, eps, state, block_state)
+-
+-
+-def normalize_ssm(
+-    x: torch.Tensor,
+-    dt_weight: torch.Tensor,
+-    b_weight: torch.Tensor,
+-    c_weight: torch.Tensor,
+-    eps: float,
+-) -> None:
+-    """Apply Jamba's three RMS norms in-place before splitting x_proj."""
+-    dt, state = dt_weight.numel(), b_weight.numel()
+-    _normalize_ssm[(x.shape[0], 3)](
+-        x,
+-        dt_weight,
+-        b_weight,
+-        c_weight,
+-        eps,
+-        dt,
+-        state,
+-        triton.next_power_of_2(dt),
+-        triton.next_power_of_2(state),
+-        num_warps=1,
+-    )

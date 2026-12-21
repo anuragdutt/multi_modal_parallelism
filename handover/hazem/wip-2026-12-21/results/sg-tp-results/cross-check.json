@@ -1,0 +1,32 @@
+{
+  "jamba-resident.tp": {
+    "same_tokens": true,
+    "elements": 1048576,
+    "rmse": 0.0,
+    "max_abs": 0.0
+  },
+  "jamba-resident.rotated": {
+    "same_tokens": true,
+    "elements": 1048576,
+    "rmse": 7.618257774864149e-06,
+    "max_abs": 5.7816505432128906e-05
+  },
+  "jamba-graphs.tp": {
+    "same_tokens": true,
+    "elements": 1048576,
+    "rmse": 1.7897090293313426e-06,
+    "max_abs": 2.002716064453125e-05
+  },
+  "jamba-graphs.fixed": {
+    "same_tokens": true,
+    "elements": 1048576,
+    "rmse": 7.618257774864149e-06,
+    "max_abs": 5.7816505432128906e-05
+  },
+  "jamba-graphs.rotated": {
+    "same_tokens": true,
+    "elements": 1048576,
+    "rmse": 7.618257774864149e-06,
+    "max_abs": 5.7816505432128906e-05
+  }
+}

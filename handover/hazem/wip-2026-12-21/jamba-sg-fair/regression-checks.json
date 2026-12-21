@@ -1,0 +1,56 @@
+{
+  "unit_and_kernel": "100 passed, 2 skipped, 288 deselected, 14 warnings in 23.75s",
+  "end_to_end": "8 passed, 15 warnings in 136.47s (0:02:16)",
+  "tiny_models": {
+    "mamba_fp32_tp2": {
+      "fixed_vs_tp": {
+        "rmse": 2.46527991808502e-07,
+        "max_abs": 1.430511474609375e-06,
+        "matching_greedy_tokens": 8,
+        "total_greedy_tokens": 8
+      },
+      "rotated_vs_tp": {
+        "rmse": 2.46527991808502e-07,
+        "max_abs": 1.430511474609375e-06,
+        "matching_greedy_tokens": 8,
+        "total_greedy_tokens": 8
+      },
+      "rotated_vs_fixed": {
+        "rmse": 0.0,
+        "max_abs": 0.0,
+        "matching_greedy_tokens": 8,
+        "total_greedy_tokens": 8
+      }
+    },
+    "jamba_fp32_tp4": {
+      "fixed_vs_tp": {
+        "rmse": 5.318948720832467e-08,
+        "max_abs": 2.086162567138672e-07,
+        "matching_greedy_tokens": 8,
+        "total_greedy_tokens": 8
+      },
+      "rotated_vs_tp": {
+        "rmse": 5.318948720832467e-08,
+        "max_abs": 2.086162567138672e-07,
+        "matching_greedy_tokens": 8,
+        "total_greedy_tokens": 8
+      },
+      "rotated_vs_fixed": {
+        "rmse": 0.0,
+        "max_abs": 0.0,
+        "matching_greedy_tokens": 8,
+        "total_greedy_tokens": 8
+      },
+      "packed_vs_tp": {
+        "rmse": 5.318948720832467e-08,
+        "max_abs": 2.086162567138672e-07,
+        "matching_greedy_tokens": 8,
+        "total_greedy_tokens": 8
+      }
+    }
+  },
+  "normalization": [
+    "TP [('dt', (4, 256)), ('B', (4, 16)), ('C', (4, 16))]",
+    "SG [('dt', (4, 256)), ('B', (4, 16)), ('C', (4, 16))]"
+  ]
+}

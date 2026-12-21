@@ -1,0 +1,48 @@
+{
+  "request": {
+    "model": "ai21labs/Jamba-v0.1",
+    "prompt": [
+      "The capital of Germany is",
+      "In the morning, the river",
+      "The mathematician explained the proof and then wrote on the board",
+      "In a surprising discovery, scientists found"
+    ],
+    "max_tokens": 4,
+    "temperature": 0,
+    "ignore_eos": true,
+    "return_tokens_as_token_ids": true,
+    "return_token_ids": true,
+    "logprobs": 65536
+  },
+  "ids": [
+    [
+      13944,
+      62959,
+      1554,
+      1554
+    ],
+    [
+      1954,
+      11751,
+      1837,
+      1808
+    ],
+    [
+      62978,
+      1554,
+      1554,
+      63011
+    ],
+    [
+      1885,
+      1808,
+      6228,
+      62966
+    ]
+  ],
+  "shape": [
+    4,
+    4,
+    65536
+  ]
+}

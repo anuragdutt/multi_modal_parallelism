@@ -1,0 +1,103 @@
+{
+  "tp": {
+    "cli": {
+      "model_tag": "ai21labs/Jamba-v0.1",
+      "host": "127.0.0.1",
+      "port": 18051,
+      "model": "ai21labs/Jamba-v0.1",
+      "dtype": "float16",
+      "enforce_eager": true,
+      "max_logprobs": -1,
+      "logprobs_mode": "raw_logits",
+      "served_model_name": [
+        "ai21labs/Jamba-v0.1"
+      ],
+      "tensor_parallel_size": 4,
+      "enable_expert_parallel": true
+    },
+    "successful_posts": 379,
+    "engine": [
+      "Using max model len 262144",
+      "Asynchronous scheduling is enabled.",
+      "Enforce eager set, disabling torch.compile and CUDAGraphs. This is equivalent to setting -cc.mode=none -cc.cudagraph_mode=none",
+      "Using TRITON Unquantized MoE backend out of potential backends: ['FlashInfer TRTLLM', 'FlashInfer CUTLASS', 'TRITON', 'BATCHED_TRITON'].",
+      "Using FLASH_ATTN attention backend out of potential backends: ['FLASH_ATTN', 'FLASHINFER', 'TRITON_ATTN', 'FLEX_ATTENTION'].",
+      "Using TritonExperts MoE backend",
+      "Model loading took 24.02 GiB memory and 23.270098 seconds",
+      "GPU KV cache size: 4,275,964 tokens",
+      "Maximum concurrency for 262,144 tokens per request: 16.31x",
+      "Asynchronous scheduling is enabled.",
+      "Enforce eager set, disabling torch.compile and CUDAGraphs. This is equivalent to setting -cc.mode=none -cc.cudagraph_mode=none"
+    ]
+  },
+  "legacy": {
+    "cli": {
+      "model_tag": "ai21labs/Jamba-v0.1",
+      "host": "127.0.0.1",
+      "port": 18051,
+      "model": "ai21labs/Jamba-v0.1",
+      "dtype": "float16",
+      "enforce_eager": true,
+      "max_logprobs": -1,
+      "logprobs_mode": "raw_logits",
+      "served_model_name": [
+        "ai21labs/Jamba-v0.1"
+      ],
+      "tensor_parallel_size": 4,
+      "enable_sg_parallel": true,
+      "sg_rotate_roles": true,
+      "tensor_parallel_ssm_size": 2,
+      "tensor_parallel_gate_size": 2,
+      "enable_expert_parallel": true
+    },
+    "successful_posts": 379,
+    "engine": [
+      "Using max model len 262144",
+      "Asynchronous scheduling is enabled.",
+      "Enforce eager set, disabling torch.compile and CUDAGraphs. This is equivalent to setting -cc.mode=none -cc.cudagraph_mode=none",
+      "Using TRITON Unquantized MoE backend out of potential backends: ['FlashInfer TRTLLM', 'FlashInfer CUTLASS', 'TRITON', 'BATCHED_TRITON'].",
+      "Using FLASH_ATTN attention backend out of potential backends: ['FLASH_ATTN', 'FLASHINFER', 'TRITON_ATTN', 'FLEX_ATTENTION'].",
+      "Using TritonExperts MoE backend",
+      "Model loading took 24.46 GiB memory and 24.445747 seconds",
+      "GPU KV cache size: 4,107,984 tokens",
+      "Maximum concurrency for 262,144 tokens per request: 15.67x",
+      "Asynchronous scheduling is enabled.",
+      "Enforce eager set, disabling torch.compile and CUDAGraphs. This is equivalent to setting -cc.mode=none -cc.cudagraph_mode=none"
+    ]
+  },
+  "rotated": {
+    "cli": {
+      "model_tag": "ai21labs/Jamba-v0.1",
+      "host": "127.0.0.1",
+      "port": 18051,
+      "model": "ai21labs/Jamba-v0.1",
+      "dtype": "float16",
+      "enforce_eager": true,
+      "max_logprobs": -1,
+      "logprobs_mode": "raw_logits",
+      "served_model_name": [
+        "ai21labs/Jamba-v0.1"
+      ],
+      "tensor_parallel_size": 4,
+      "enable_sg_parallel": true,
+      "sg_rotate_roles": true,
+      "tensor_parallel_ssm_size": 2,
+      "tensor_parallel_gate_size": 2,
+      "enable_expert_parallel": true
+    },
+    "successful_posts": 379,
+    "engine": [
+      "Using max model len 262144",
+      "Asynchronous scheduling is enabled.",
+      "Enforce eager set, disabling torch.compile and CUDAGraphs. This is equivalent to setting -cc.mode=none -cc.cudagraph_mode=none",
+      "Using TRITON Unquantized MoE backend out of potential backends: ['FlashInfer TRTLLM', 'FlashInfer CUTLASS', 'TRITON', 'BATCHED_TRITON'].",
+      "Using FLASH_ATTN attention backend out of potential backends: ['FLASH_ATTN', 'FLASHINFER', 'TRITON_ATTN', 'FLEX_ATTENTION'].",
+      "Using TritonExperts MoE backend",
+      "Model loading took 24.46 GiB memory and 24.906446 seconds",
+      "GPU KV cache size: 4,159,840 tokens",
+      "Maximum concurrency for 262,144 tokens per request: 15.87x",
+      "Asynchronous scheduling is enabled.",
+      "Enforce eager set, disabling torch.compile and CUDAGraphs. This is equivalent to setting -cc.mode=none -cc.cudagraph_mode=none"
+    ]
+  }
+}
