@@ -1,0 +1,2 @@
+{"model": "Qwen/Qwen3.5-35B-A3B", "layout": "split2p2rot", "ok": false, "error": "server did not come up within 1200 s (see logs/serve_split2p2rot_20261225T220737Z.log)"}
+{"model": "Qwen/Qwen3.5-35B-A3B", "layout": "split2p2", "ok": false, "error": "frame #0: c10::Error::Error(c10::SourceLocation, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >) + 0x9d (0x77e59f37205d in /home/adutt/mmp-venv/lib/python3.12/site-packages/torch/lib/libc10.so)"}
