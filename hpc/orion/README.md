@@ -16,6 +16,24 @@ scripts run in both places through `scripts/sg/env.sh`, which detects the mode (
 | AIPerf 0.14 | `~/multi_modal_parallelism/.aiperf-venv` |
 | logs, results | `~/multi_modal_parallelism/logs`, `results/bench` (same paths as on guppy) |
 
+## Storage and what survives the 7-day job rollover
+
+- **Home (`/home/adutt`) is NFS (`172.19.0.100:/aihome`, 105 TB volume), mounted identically on the login node and every
+  compute node, and independent of any Slurm allocation.** The venv, the repo with its compiled extensions, the HF
+  cache, AIPerf artifacts and logs all live there, so a new hold job (or a job on another node) needs nothing rebuilt.
+- **Quota: 500 GB per user by policy** (ai.stonybrook.edu Computing Resources: "capped at 500 GB but can be temporarily
+  increased to accommodate special requests"; "retain only the datasets you are actively working on", long-term storage
+  elsewhere). The NFS server does not answer `quota` RPCs, so usage is tracked with `du -sh --apparent-size ~`.
+  On 2026-12-25: 149 GiB, of which the three model checkpoints are 136 GiB (Mamba 11, Nemotron 63, Qwen3.5 72 GB).
+  Increase requests: aiadmins@cs.stonybrook.edu or tickets.cs.stonybrook.edu.
+- **No scratch or project filesystem exists.** `/shared` (126 GB, admin software: conda, modules) is not for user data.
+- **orion's local disk** (3.5 TB ext4 root, `/tmp`) survives job boundaries: Slurm runs no epilog and no job container,
+  and other users' files from weeks ago are still there. But systemd removes `/tmp` entries unused for 30 days and
+  empties it at boot. Only the CMake build directory (`/tmp/adutt-mmp-build`, 6.4 GB) is kept there; losing it costs a
+  65-minute rebuild, nothing else, because the editable install's `.so` files sit in the home checkout.
+- No snapshot directory is exposed on the home filesystem, so assume no backups: results go to GitHub (the repo),
+  anything else important gets copied off the cluster.
+
 ## Daily use
 
 ```
