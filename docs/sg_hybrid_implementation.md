@@ -56,7 +56,8 @@ Hazem's three Mamba-1 files are untouched; his test suite still passes (8/8 on o
 | Nemotron 3 Nano, fp16, CUDA graphs (`FULL_AND_PIECEWISE`), tp4 | served; same answers as eager; 789 s startup (torch.compile), capture 8 s |
 | Nemotron 3 Nano, fp16, CUDA graphs, split2p2rot | served; coherent answers (fp16 graph-vs-eager wording differs on the second prompt); 1389 s startup (torch.compile), capture 9 s; KV cache 827,392 tokens (`results/bench/prompt_check_20261225T231120Z.md`) |
 | Nemotron-H fixture rerun with the final loader code, fp32, TP 2 + TP 4 | 2 passed |
-| Qwen3.5-35B-A3B, fp16, CUDA graphs, split2p2rot + tp4 | QWEN_GRAPH_PLACEHOLDER |
+| Qwen3.5-35B-A3B, fp16, CUDA graphs, split2p2rot | served; same answers as eager and TP-4; 1033 s startup (torch.compile), capture 9 s; KV cache 459,434 tokens (`results/bench/prompt_check_20261225T233824Z.md`) |
+| Qwen3.5-35B-A3B, fp16, CUDA graphs, tp4 | QWEN_TP4_GRAPH_PLACEHOLDER |
 
 ## How to run
 
