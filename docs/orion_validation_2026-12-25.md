@@ -19,7 +19,7 @@ Everything below ran inside the user's GPU hold job (8 CPUs, 62.5 GB RAM) with t
 | skipped kernels | Machete, Marlin, AllSpark, all cutlass scaled_mm / grouped_mm, NVFP4, dsv3 (need 7.5 to 12.0) |
 | serving dtype | float16 everywhere (`MMP_DTYPE`); bf16 and FP8 are unavailable on 7.0 |
 | NCCL | P2P on (`NCCL_P2P_DISABLE=0`), unlike guppy |
-| models in the NFS cache | mamba-2.8b-hf 11.1 GB, Nemotron-3-Nano-30B-A3B-BF16 63.2 GB, Qwen3.5-35B-A3B 71.9 GB (sizes verified against the safetensors indexes) |
+| models in the NFS cache | mamba-2.8b-hf 11.1 GB, Jamba-v0.1 103.1 GB (added in the evening), Nemotron-3-Nano-30B-A3B-BF16 63.2 GB, Qwen3.5-35B-A3B 71.9 GB (sizes verified against the safetensors indexes) |
 
 ## Smoke tests (`scripts/sg/smoke_sg.py`, Mamba-2.8B, float16, eager, 32 prompts, two repetitions)
 
@@ -52,6 +52,25 @@ compilation of the Mamba-2 / GDN and MoE kernels for sm70 (TritonExperts MoE bac
 TP-4, float16, 4096 max length reports a KV cache of 532,107 tokens (129.9x concurrency). Records:
 `results/bench/prompt_check_20261225T094717Z.md` (Mamba), `..._095437Z.md` (Nemotron; Qwen failed there on
 transformers 5.27.1), `..._101434Z.md` (Qwen failed on huggingface_hub 2.8.0), `..._101626Z.md` (Qwen served).
+
+## Four-model check, same day (float16, eager, 48 tokens; Triton caches warm from the morning runs)
+
+| model | layout | server up | outcome |
+|---|---|---|---|
+| mamba-2.8b-hf | tp4 | 106 s | served |
+| mamba-2.8b-hf | split2p2rot | 87 s | served, identical text to tp4 |
+| Jamba-v0.1 (103 GB fp16, 24.0 GiB weights per GPU) | tp4 | 271 s | served; "Paris, which is also the largest city in the country ..."; KV cache 905,650 tokens at max length 2048 |
+| Jamba-v0.1 | split2p2rot | 138 s | served, identical text to tp4; 24.5 GiB per GPU, KV cache 794,624 tokens |
+| Nemotron-3-Nano-30B-A3B-BF16 | tp4 | 153 s | served |
+| Nemotron-3-Nano-30B-A3B-BF16 | split2p2rot | - | rejected by design: "Mamba SSM-gate parallelism requires a native Mamba-1 or Jamba causal language model" |
+| Qwen3.5-35B-A3B | tp4 | 209 s | served |
+| Qwen3.5-35B-A3B | split2p2rot | - | rejected by design (same guard) |
+
+Jamba ran with `GPU_MEM=0.95 MAX_MODEL_LEN=2048 MAX_NUM_SEQS=8 EXTRA="--max-num-batched-tokens 2048"`: with 24 GiB of
+weights per 32 GB card there is about 6 GB left per GPU for activations and cache, so the default 4096 / 8192-token
+settings are not the right ones for Jamba here. The Nemotron and Qwen3.5 split cells are the expected allow-list
+rejections of Hazem's code; lifting them is the implementation work in `docs/sg_hybrid_design.md`. Records:
+`results/bench/prompt_check_20261225T175710Z.md` and `..._181029Z.md`.
 
 ## AIPerf client (`scripts/sg/run_bench.sh tp4 state-spaces/mamba-2.8b-hf`, c=4, 16 requests, OSL 32, spec_bench)
 

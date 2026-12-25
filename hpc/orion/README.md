@@ -15,7 +15,7 @@ which detects the mode (`docker`, `docker-inside`, `local`).
 |---|---|
 | project repo (this checkout) | `~/multi_modal_parallelism`, submodule `vllm_fork` on branch `mmp/sg-hybrid` |
 | Python 3.12 venv, torch 2.11.0+cu126, editable vLLM | `~/mmp-venv` (`vllm` and `python` on PATH once env.sh is sourced) |
-| HF cache | `~/.cache/huggingface` (Mamba-2.8B, Nemotron 3 Nano 30B-A3B BF16, Qwen3.5-35B-A3B) |
+| HF cache | `~/.cache/huggingface` (Mamba-2.8B, Jamba-v0.1, Nemotron 3 Nano 30B-A3B BF16, Qwen3.5-35B-A3B) |
 | CMake build dir, cargo target | `/tmp/<user>-mmp-build` on orion's local disk (3.5 TB); rebuilt if the node is wiped |
 | NVML fix | `~/nvml-<driver>` (user-space library + nvidia-smi matching the node's kernel module) |
 | AIPerf 0.14 | `~/multi_modal_parallelism/.aiperf-venv` |
@@ -29,7 +29,8 @@ which detects the mode (`docker`, `docker-inside`, `local`).
 - **Quota: 500 GB per user by policy** (ai.stonybrook.edu Computing Resources: "capped at 500 GB but can be temporarily
   increased to accommodate special requests"; "retain only the datasets you are actively working on", long-term storage
   elsewhere). The NFS server does not answer `quota` RPCs, so usage is tracked with `du -sh --apparent-size ~`.
-  On 2026-12-25: 149 GiB, of which the three model checkpoints are 136 GiB (Mamba 11, Nemotron 63, Qwen3.5 72 GB).
+  On 2026-12-25: about 245 GiB, of which the four checkpoints are 232 GiB (Mamba 11, Jamba 103, Nemotron 63,
+  Qwen3.5 72 GB). Roughly half of the quota is used.
   Increase requests: aiadmins@cs.stonybrook.edu or tickets.cs.stonybrook.edu.
 - **No scratch or project filesystem exists.** `/shared` (126 GB, admin software: conda, modules) is not for user data.
 - **orion's local disk** (3.5 TB ext4 root, `/tmp`) survives job boundaries: Slurm runs no epilog and no job container,
