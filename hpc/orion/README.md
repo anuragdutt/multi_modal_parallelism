@@ -61,3 +61,9 @@ uses the hold job's CPUs.
 - **Resources come from the hold job.** The Dec 2026 chain (`sbatch --wrap "sleep 7d"`, jobs 112409 then 113955-58)
   holds 4 GPUs with 8 CPUs and 62.5 GB; `hpc/orion/hold.sbatch` is the same hold with 16 CPUs / 200 GB for the next
   resubmission.
+
+## Gotcha: `srun` reads stdin
+
+`srun` forwards its stdin to the job step. A script piped into `bash -s` over ssh that calls `srun` (directly or via
+`on_orion.sh`) loses the rest of itself to the step. Use `srun --input=none`, redirect `< /dev/null`, or run scripts
+from files. `build.sh` and `bootstrap.sh` do this themselves.

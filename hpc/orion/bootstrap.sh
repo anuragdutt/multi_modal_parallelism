@@ -20,7 +20,7 @@ echo "== 3/7 venv + torch cu126 + vLLM dependencies"; "$UV" python install 3.12 
 echo "== 4/7 rust"; [ -x ~/.cargo/bin/cargo ] || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable --no-modify-path >/dev/null
 echo "== 5/7 NVML library matching the GPU nodes' kernel module"
 JOB=$(squeue -h -u "$USER" -w "$NODE" -t R -o %i | head -1)
-KMOD=${KMOD:-$([ -n "$JOB" ] && srun --jobid="$JOB" --overlap -N1 -n1 bash -c "grep -oE 'Kernel Module +[0-9.]+' /proc/driver/nvidia/version" 2>/dev/null | awk '{print $NF}' || true)}
+KMOD=${KMOD:-$([ -n "$JOB" ] && srun --jobid="$JOB" --overlap --input=none -N1 -n1 bash -c "grep -oE 'Kernel Module +[0-9.]+' /proc/driver/nvidia/version" 2>/dev/null | awk '{print $NF}' || true)}
 if [ -z "$KMOD" ]; then echo "   no running job on $NODE: skipped (rerun with KMOD=<driver version> or once the hold job runs)"
 elif [ -f ~/nvml-$KMOD/lib/libnvidia-ml.so.1 ]; then echo "   ~/nvml-$KMOD present"
 else

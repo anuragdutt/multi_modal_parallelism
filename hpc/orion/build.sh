@@ -6,5 +6,5 @@
 set -euo pipefail
 REPO=${REPO:-$HOME/multi_modal_parallelism}; mkdir -p "$REPO/logs"
 LOG=$REPO/logs/orion_build_$(date +%Y%m%d_%H%M).log
-nohup bash "$REPO/hpc/orion/on_orion.sh" bash docker/sg/build_vllm.sh > "$LOG" 2>&1 &
+nohup bash "$REPO/hpc/orion/on_orion.sh" bash docker/sg/build_vllm.sh > "$LOG" 2>&1 < /dev/null &   # stdin detached: srun would otherwise read it
 echo "build started inside the hold job (launcher pid $!); log: $LOG"
