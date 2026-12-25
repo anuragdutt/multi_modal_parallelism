@@ -25,6 +25,8 @@ import os
 import sys
 import time
 
+os.environ.setdefault("VLLM_ALLOW_INSECURE_SERIALIZATION", "1")  # rank_groups() travels through collective_rpc
+
 MODEL = os.environ.get("SG_MODEL", "state-spaces/mamba-2.8b-hf")
 PROMPTS = [f"Prompt {i}: write {['one', 'two', 'three', 'four'][i % 4]} sentences about {t}." for i, t in enumerate(
     ["rivers", "trains", "glass", "winter", "maps", "bread", "silence", "engines"] * 4)]
