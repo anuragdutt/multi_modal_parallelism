@@ -1,8 +1,13 @@
 # ai-orion: the second development site (SBU AI cluster, Slurm, 4x Tesla V100 SXM2 32 GB)
 
 Set up on 2026-12-25 when guppy was needed for other work. There is no container runtime on the cluster (no Docker,
-Apptainer, Enroot or Podman), so the guppy container is replaced by a plain Python venv in the cluster home; the same
-scripts run in both places through `scripts/sg/env.sh`, which detects the mode (`docker`, `docker-inside`, `local`).
+Singularity/Apptainer, Enroot, Podman or Charliecloud on the login node or the compute nodes: not on PATH, not a
+package, not a module, not under /shared or /opt), and a rootless install is blocked too: Ubuntu 24.04 ships with
+`kernel.apparmor_restrict_unprivileged_userns=1`, `unshare -U -r` fails with EPERM and there are no subuid/newuidmap
+entries, so every runtime that relies on user namespaces (Apptainer non-setuid, rootless Podman, Enroot, Charliecloud)
+cannot start. Only PRoot-style runtimes such as udocker would work without admin help. The guppy container is therefore
+replaced by a plain Python venv in the cluster home; the same scripts run in both places through `scripts/sg/env.sh`,
+which detects the mode (`docker`, `docker-inside`, `local`).
 
 ## Layout on the cluster (NFS home, shared by the login node and every compute node)
 
