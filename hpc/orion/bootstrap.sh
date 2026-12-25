@@ -18,6 +18,12 @@ echo "== 3/7 venv + torch cu126 + vLLM dependencies"; "$UV" python install 3.12 
   "cmake>=3.26.1" ninja "packaging>=24.2" "setuptools>=77.0.3,<81" "setuptools-scm>=8" "setuptools-rust>=1.9" wheel jinja2 regex \
   pip pytest pyyaml pandas tblib "huggingface_hub[cli]" "flashinfer-python==0.6.13"
 echo "== 4/7 rust"; [ -x ~/.cargo/bin/cargo ] || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable --no-modify-path >/dev/null
+echo "== 4b/7 protoc (vLLM's Rust server crate; the cluster has no protobuf compiler)"
+if [ ! -x ~/.local/bin/protoc ]; then
+  d=$(mktemp -d); curl -sL -o "$d/protoc.zip" https://github.com/protocolbuffers/protobuf/releases/download/v29.3/protoc-29.3-linux-x86_64.zip
+  "$VENV/bin/python" -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" "$d/protoc.zip" "$d/out"
+  mkdir -p ~/.local/bin ~/.local/include; install -m 755 "$d/out/bin/protoc" ~/.local/bin/protoc; cp -r "$d/out/include/google" ~/.local/include/; rm -rf "$d"
+fi
 echo "== 5/7 NVML library matching the GPU nodes' kernel module"
 JOB=$(squeue -h -u "$USER" -w "$NODE" -t R -o %i | head -1)
 KMOD=${KMOD:-$([ -n "$JOB" ] && srun --jobid="$JOB" --overlap --input=none -N1 -n1 bash -c "grep -oE 'Kernel Module +[0-9.]+' /proc/driver/nvidia/version" 2>/dev/null | awk '{print $NF}' || true)}

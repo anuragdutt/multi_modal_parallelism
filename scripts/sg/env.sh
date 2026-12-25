@@ -46,6 +46,7 @@ case "$MMP_MODE" in
     if [ -x "$MMP_PY" ]; then _venv=$(dirname "$(dirname "$MMP_PY")"); export VIRTUAL_ENV=$_venv; _mmp_path_prepend "$_venv/bin"; fi
     # (every line above must stay safe under `set -euo pipefail`: the scripts source this file with those options)
     if [ -d "$HOME/.cargo/bin" ]; then _mmp_path_prepend "$HOME/.cargo/bin"; fi
+    if [ -x "$HOME/.local/bin/protoc" ]; then _mmp_path_prepend "$HOME/.local/bin"; export PROTOC=$HOME/.local/bin/protoc; fi   # vLLM's Rust server crate needs protoc
     export TOKENIZERS_PARALLELISM=${TOKENIZERS_PARALLELISM:-false} ;;
 esac
 export MMP_VLLM=${MMP_VLLM:-$(dirname "$MMP_PY")/vllm}; if [ ! -x "$MMP_VLLM" ]; then export MMP_VLLM="$MMP_PY -m vllm.entrypoints.cli.main"; fi

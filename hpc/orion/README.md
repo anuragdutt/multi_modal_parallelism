@@ -58,6 +58,8 @@ uses the hold job's CPUs.
 - **Driver/library mismatch on the nodes.** The kernel module is 580.173.02 while the system libnvidia-ml is
   580.196.07, so stock nvidia-smi and pynvml fail. env.sh prepends `~/nvml-<kernel version>` when it exists; the
   bootstrap fetches it from NVIDIA's archive. If the admins reboot the node onto a newer module, rerun the bootstrap.
+- **protoc is user-local.** The fork's Rust server crate (`rust/src/server`) needs the protobuf compiler, absent on the
+  cluster; the bootstrap installs a prebuilt `protoc` into `~/.local/bin` and env.sh exports `PROTOC`.
 - **Resources come from the hold job.** The Dec 2026 chain (`sbatch --wrap "sleep 7d"`, jobs 112409 then 113955-58)
   holds 4 GPUs with 8 CPUs and 62.5 GB; `hpc/orion/hold.sbatch` is the same hold with 16 CPUs / 200 GB for the next
   resubmission.
