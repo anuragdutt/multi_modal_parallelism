@@ -30,8 +30,8 @@ for model in $MODELS; do for layout in $LAYOUTS; do
   if [ "$up" = 1 ]; then
     echo "server up in $(( $(date +%s) - t0 )) s" | tee -a "$MD"
     while IFS= read -r prompt; do [ -z "$prompt" ] && continue
-      resp=$(curl -s --max-time 300 "$MMP_CLIENT_URL/v1/completions -H 'Content-Type: application/json' \
-             -d "$("$MMP_PY" -c "import json,sys; print(json.dumps({'model': sys.argv[1], 'prompt': sys.argv[2], 'max_tokens': int(sys.argv[3]), 'temperature': 0}))" "$model" "$prompt" "$MAX_TOKENS")")
+      payload=$("$MMP_PY" -c 'import json,sys; print(json.dumps({"model": sys.argv[1], "prompt": sys.argv[2], "max_tokens": int(sys.argv[3]), "temperature": 0}))' "$model" "$prompt" "$MAX_TOKENS")
+      resp=$(curl -s --max-time 300 "$MMP_CLIENT_URL/v1/completions" -H 'Content-Type: application/json' -d "$payload")
       "$MMP_PY" - "$model" "$layout" "$prompt" "$MD" "$JL" <<'PY' "$resp"
 import json, sys
 model, layout, prompt, md, jl, resp = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6]
