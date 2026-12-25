@@ -70,8 +70,9 @@ Artifacts: `results/bench/spec_bench_tp4_mamba-2.8b-hf_20261225T095401Z/`. This 
   the guppy deadlock is a guppy PCIe problem, not a design problem.
 - Mamba-2 (Nemotron) in float16 produced coherent text; no NaN handling was needed for these prompts. Keep an eye on
   the SSM state in fp16 during the sweeps (`--mamba-ssm-cache-dtype float32` is the fallback if it ever degrades).
-- transformers must stay at 5.12.1 (guppy's version): with 5.27.1, which `requirements/common.txt` allowed, Qwen3.5's
-  HF processor rejected vLLM's text-only profiling prompt at startup. Pinned in `hpc/orion/bootstrap.sh`.
+- transformers must stay at 5.12.1 with huggingface_hub 1.21.0 (guppy's pair): with transformers 5.27.1, which
+  `requirements/common.txt` allowed, Qwen3.5's HF processor rejected vLLM's text-only profiling prompt at startup, and
+  5.12.1 with huggingface_hub 2.8.0 fails before loading. Both pinned in `hpc/orion/bootstrap.sh`.
 - `VLLM_ALLOW_INSECURE_SERIALIZATION=1` is required by `smoke_sg.py` (function through `collective_rpc`); the script
   now sets it itself. The guppy container had it in its environment.
 - A second `build_vllm.sh` run recompiled all 300 steps instead of being incremental (cancelled after 134 steps,

@@ -58,9 +58,10 @@ uses the hold job's CPUs.
 - **Driver/library mismatch on the nodes.** The kernel module is 580.173.02 while the system libnvidia-ml is
   580.196.07, so stock nvidia-smi and pynvml fail. env.sh prepends `~/nvml-<kernel version>` when it exists; the
   bootstrap fetches it from NVIDIA's archive. If the admins reboot the node onto a newer module, rerun the bootstrap.
-- **transformers is pinned to 5.12.1** (the guppy image's version). `requirements/common.txt` lets it float; 5.27.1
-  made Qwen3.5's `Qwen3VLProcessor` reject vLLM's text-only profiling prompt ("Found 1 <|image_pad|> tokens in the
-  text but no images were passed"), so the server never started.
+- **transformers 5.12.1 and huggingface_hub 1.21.0 are pinned** (the guppy image's pair). `requirements/common.txt`
+  lets both float: transformers 5.27.1 made Qwen3.5's `Qwen3VLProcessor` reject vLLM's text-only profiling prompt
+  ("Found 1 <|image_pad|> tokens in the text but no images were passed"), and transformers 5.12.1 with
+  huggingface_hub 2.8.0 fails at startup ("Either a revision or a version must be specified").
 - **protoc is user-local.** The fork's Rust server crate (`rust/src/server`) needs the protobuf compiler, absent on the
   cluster; the bootstrap installs a prebuilt `protoc` into `~/.local/bin` and env.sh exports `PROTOC`.
 - **Resources come from the hold job.** The Dec 2026 chain (`sbatch --wrap "sleep 7d"`, jobs 112409 then 113955-58)

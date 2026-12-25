@@ -14,7 +14,7 @@ git -C "$REPO" submodule sync -q; git -C "$REPO" submodule update --init --depth
 echo "== 3/7 venv + torch cu126 + vLLM dependencies"; "$UV" python install 3.12 >/dev/null 2>&1 || true; [ -d "$VENV" ] || "$UV" venv --python 3.12 "$VENV" >/dev/null
 "$UV" pip install -q --python "$VENV/bin/python" --extra-index-url https://download.pytorch.org/whl/cu126 \
   "torch==2.11.0" "torchvision==0.26.0" "torchaudio==2.11.0" -r "$REPO/vllm_fork/requirements/common.txt" \
-  "numba==0.65.0" "nvtx==0.2.15" "nvidia-cudnn-frontend>=1.19.1" "fastsafetensors>=0.3.2" "transformers==5.12.1" \
+  "numba==0.65.0" "nvtx==0.2.15" "nvidia-cudnn-frontend>=1.19.1" "fastsafetensors>=0.3.2" "transformers==5.12.1" "huggingface_hub==1.21.0" \
   "cmake>=3.26.1" ninja "packaging>=24.2" "setuptools>=77.0.3,<81" "setuptools-scm>=8" "setuptools-rust>=1.9" wheel jinja2 regex \
   pip pytest pyyaml pandas tblib "huggingface_hub[cli]" "flashinfer-python==0.6.13"
 echo "== 4/7 rust"; [ -x ~/.cargo/bin/cargo ] || curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable --no-modify-path >/dev/null
