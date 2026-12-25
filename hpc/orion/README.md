@@ -31,8 +31,9 @@ scripts run in both places through `scripts/sg/env.sh`, which detects the mode (
   and other users' files from weeks ago are still there. But systemd removes `/tmp` entries unused for 30 days and
   empties it at boot. Only the CMake build directory (`/tmp/adutt-mmp-build`, 6.4 GB) is kept there; losing it costs a
   65-minute rebuild, nothing else, because the editable install's `.so` files sit in the home checkout.
-- No snapshot directory is exposed on the home filesystem, so assume no backups: results go to GitHub (the repo),
-  anything else important gets copied off the cluster.
+- The home filesystem is a storage appliance export (`/aihome *`) with appliance-style `.snapshot` directories
+  (`~/.snapshot`, `/home/.snapshot`), but they list no snapshots, so assume no backups: results go to GitHub (the
+  repo), anything else important gets copied off the cluster.
 
 ## Daily use
 
