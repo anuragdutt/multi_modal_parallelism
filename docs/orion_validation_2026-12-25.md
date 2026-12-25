@@ -45,11 +45,13 @@ bf16 runs. The tok/s column is a single small batch, not a benchmark. Files: `re
 | mamba-2.8b-hf | tp2 | 46 s | served; identical text |
 | mamba-2.8b-hf | split1p1 | 46 s | served; identical text |
 | Nemotron-3-Nano-30B-A3B-BF16 | tp4 | 820 s | served; "Paris. The Eiffel Tower is located in Paris ..." and a correct one-sentence sky answer |
-| Qwen3.5-35B-A3B | tp4 | - | QWEN_PLACEHOLDER |
+| Qwen3.5-35B-A3B | tp4 | 621 s | served; "Paris." (then repeats the prompt line) and a correct sky sentence after empty `<think>` tags |
 
-Nemotron's weights load in 84 s from NFS; the rest of the 820 s is the first-time Triton compilation of the Mamba-2
-and MoE kernels for sm70 (TritonExperts MoE backend) during the profile run. Records: `results/bench/prompt_check_20261225T094717Z.md`
-and `..._20261225T095437Z.md`.
+Nemotron's weights load in 84 s from NFS and Qwen3.5's in 31 s; the rest of the 820 s / 621 s is the first-time Triton
+compilation of the Mamba-2 / GDN and MoE kernels for sm70 (TritonExperts MoE backend) during the profile run. Qwen3.5 at
+TP-4, float16, 4096 max length reports a KV cache of 532,107 tokens (129.9x concurrency). Records:
+`results/bench/prompt_check_20261225T094717Z.md` (Mamba), `..._095437Z.md` (Nemotron; Qwen failed there on
+transformers 5.27.1), `..._101434Z.md` (Qwen failed on huggingface_hub 2.8.0), `..._101626Z.md` (Qwen served).
 
 ## AIPerf client (`scripts/sg/run_bench.sh tp4 state-spaces/mamba-2.8b-hf`, c=4, 16 requests, OSL 32, spec_bench)
 
