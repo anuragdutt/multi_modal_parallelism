@@ -29,7 +29,7 @@ case "$MMP_MODE" in
     if ! command -v module >/dev/null 2>&1; then
       for _f in /etc/profile.d/lmod.sh /etc/profile.d/modules.sh /usr/share/lmod/lmod/init/bash /usr/share/modules/init/bash; do
         [ -r "$_f" ] && . "$_f" && break; done; fi
-    command -v module >/dev/null 2>&1 && module load cuda/12.6 2>/dev/null
+    if command -v module >/dev/null 2>&1; then module load cuda/12.6 >/dev/null 2>&1 || true; fi
     if [ -z "${CUDA_HOME:-}" ]; then
       if command -v nvcc >/dev/null 2>&1; then CUDA_HOME=$(dirname "$(dirname "$(command -v nvcc)")")
       elif [ -d /shared/software/cuda/12.6 ]; then CUDA_HOME=/shared/software/cuda/12.6
@@ -38,16 +38,17 @@ case "$MMP_MODE" in
     export CUDA_HOME; _mmp_path_prepend "$CUDA_HOME/bin"
     # NVML user-space library matching the loaded kernel module (cluster nodes drift after driver updates;
     # nvidia-smi and pynvml, which vLLM uses, fail on a mismatch). Populated by hpc/orion/bootstrap.sh.
-    _kmod=$(grep -oE 'Kernel Module +[0-9.]+' /proc/driver/nvidia/version 2>/dev/null | awk '{print $NF}')
+    _kmod=$( { grep -oE 'Kernel Module +[0-9.]+' /proc/driver/nvidia/version 2>/dev/null || true; } | awk '{print $NF}')
     if [ -n "$_kmod" ] && [ -d "$HOME/nvml-$_kmod/lib" ]; then
       case ":${LD_LIBRARY_PATH:-}:" in *":$HOME/nvml-$_kmod/lib:"*) ;; *) export LD_LIBRARY_PATH="$HOME/nvml-$_kmod/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" ;; esac
       _mmp_path_prepend "$HOME/nvml-$_kmod/bin"
     fi
     if [ -x "$MMP_PY" ]; then _venv=$(dirname "$(dirname "$MMP_PY")"); export VIRTUAL_ENV=$_venv; _mmp_path_prepend "$_venv/bin"; fi
-    [ -d "$HOME/.cargo/bin" ] && _mmp_path_prepend "$HOME/.cargo/bin"
+    # (every line above must stay safe under `set -euo pipefail`: the scripts source this file with those options)
+    if [ -d "$HOME/.cargo/bin" ]; then _mmp_path_prepend "$HOME/.cargo/bin"; fi
     export TOKENIZERS_PARALLELISM=${TOKENIZERS_PARALLELISM:-false} ;;
 esac
-export MMP_VLLM=${MMP_VLLM:-$(dirname "$MMP_PY")/vllm}; [ -x "$MMP_VLLM" ] || export MMP_VLLM="$MMP_PY -m vllm.entrypoints.cli.main"
+export MMP_VLLM=${MMP_VLLM:-$(dirname "$MMP_PY")/vllm}; if [ ! -x "$MMP_VLLM" ]; then export MMP_VLLM="$MMP_PY -m vllm.entrypoints.cli.main"; fi
 export MMP_AIPERF=${MMP_AIPERF:-$MMP_ROOT/.aiperf-venv/bin/aiperf}
 # GPU architecture: host table first, then a torch probe (slow, only when unknown), then the guppy default
 case "$(hostname -s)" in
@@ -55,7 +56,7 @@ case "$(hostname -s)" in
   ai01|orion*) : "${MMP_ARCH:=7.0}"; : "${NCCL_P2P_DISABLE:=0}" ;;
 esac
 if [ -z "${MMP_ARCH:-}" ]; then
-  _caps=$("$MMP_PY" -c 'import torch; m,n = torch.cuda.get_device_capability(0) if torch.cuda.is_available() else (0,0); print(f"{m}.{n}" if m else "")' 2>/dev/null)
+  _caps=$("$MMP_PY" -c 'import torch; m,n = torch.cuda.get_device_capability(0) if torch.cuda.is_available() else (0,0); print(f"{m}.{n}" if m else "")' 2>/dev/null || true)
   MMP_ARCH=${_caps:-8.6}
 fi
 export MMP_ARCH NCCL_P2P_DISABLE=${NCCL_P2P_DISABLE:-0}
