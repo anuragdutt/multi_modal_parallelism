@@ -8,7 +8,7 @@ Run inside the container (as the host user, HF cache at /hf), on GPUs that carry
   docker exec mmp-sg python3 /workspace/scripts/sg/smoke_sg.py --compare A.json B.json
 
 Flags: --tp N (world size), --ssm S --gate G (default S = G = N/2; must divide d_inner: 1+1 at TP 2, 2+2 at TP 4),
---rotate (per-layer role rotation). Mode `tp` is stock tensor parallelism.
+--rotate (per-layer role rotation). Mode `tp` is stock tensor parallelism. SG_DTYPE=float16 on GPUs without bf16 (V100).
 
 What it checks
   1. Lockstep invariant of the split (docs/hazem_code_map.md section 2): every TP rank reports the same number of
@@ -47,7 +47,7 @@ def run(mode: str, out: str, tp: int, ssm: int, gate: int, rotate: bool) -> None
     if os.environ.get("SG_MAX_BATCHED"):      # profile-run / chunk size knob (vLLM default 8192 tokens)
         extra["max_num_batched_tokens"] = int(os.environ["SG_MAX_BATCHED"])
     llm = LLM(model=MODEL, tensor_parallel_size=tp, enforce_eager=True,
-              dtype="bfloat16", max_model_len=1024, gpu_memory_utilization=float(os.environ.get("SG_GPU_MEM", "0.4")),
+              dtype=os.environ.get("SG_DTYPE", os.environ.get("MMP_DTYPE", "bfloat16")), max_model_len=1024, gpu_memory_utilization=float(os.environ.get("SG_GPU_MEM", "0.4")),
               max_num_seqs=8, seed=0, **sg, **extra)
     load_s = time.time() - t0
     groups = llm.collective_rpc(rank_groups)

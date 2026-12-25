@@ -136,3 +136,13 @@ communicator instead of raw `torch.distributed` on PCIe P2P.
   sequence-parallel (`use_sequence_parallel_moe`), and the decoder layer reduce-scatters the mixer output as a TP-wide
   partial sum. Under the split the mixer output is already complete on every rank, so that reduce-scatter must become a
   plain sequence chunk (one small change per model); with it, EP stays on for both layouts as decided.
+
+## 2026-12-25: second site ai-orion (SBU AI cluster, Slurm, 4x V100 SXM2 32 GB), guppy released
+
+guppy was needed for other work, so the development environment moved to the AI cluster node orion (`ssh ai-orion`
+from etracker1 attaches to the running GPU hold job). The cluster has no container runtime, so the mmp-sg container is
+replaced by a venv (`~/mmp-venv`, torch 2.11.0+cu126) with the same editable install of `vllm_fork`; the scripts in
+`scripts/sg/` are shared and pick their mode from `scripts/sg/env.sh` (`docker`, `docker-inside`, `local`). Everything
+specific to the cluster (bootstrap, build inside the hold job, hold-job template, V100 differences: float16 only,
+CUDA 12.6, no flash-attention/FlashInfer, NCCL P2P on, NVML mismatch fix) is in `hpc/orion/README.md`. The guppy
+containers `mmp-sg` and `mmp-dev` were stopped, not removed; `docker start mmp-sg` brings that site back unchanged.
