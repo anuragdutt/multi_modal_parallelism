@@ -1,0 +1,34 @@
+*
+* Visual Studio Code Server
+*
+* By using the software, you agree to
+* the Visual Studio Code Server License Terms (https://aka.ms/vscode-server-license) and
+* the Microsoft Privacy Statement (https://privacy.microsoft.com/en-US/privacystatement).
+*
+Server bound to /tmp/code-954ad4d2-2491-4b87-bb19-d6d5ff1ab260
+Extension host agent listening on /tmp/code-954ad4d2-2491-4b87-bb19-d6d5ff1ab260
+
+[17:49:58] 
+
+
+
+
+[reconnection-grace-time] No CLI argument provided, using default: 10800000ms (10800s)
+[17:49:58] [AgentHostChannel] Registered lazy IPC channel 'agentHostProxy' with shared endpoint discovery
+[17:49:58] Extension host agent started.
+[17:49:58] [<unknown>][083697e2][ExtensionHostConnection] New connection established.
+[17:49:58] [<unknown>][083697e2][ExtensionHostConnection] Starting extension host process...
+[17:49:58] [<unknown>][6ca6c0ec][ManagementConnection] New connection established.
+[17:49:58] [<unknown>][083697e2][ExtensionHostConnection] <2864565> Launched Extension Host Process.
+(node:2864539) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[17:49:58] [AgentHostChannel] Renderer ctx=[object Object] requested connect to upstream
+[17:49:58] [AgentHostChannel] Opening upstream to 127.0.0.1:40551
+[17:49:58] [<unknown>][083697e2][ExtensionHostConnection] <2864565> [reconnection-grace-time] Extension host: read VSCODE_RECONNECTION_GRACE_TIME=10800000ms (10800s)
+
+[17:50:11] [Error: EBUSY: resource busy or locked, unlink '/home/hmasarani/.vscode-server/data/logs/20261117T014431/.nfs00000000017c264b0000005a'] {
+  errno: -16,
+  code: 'EBUSY',
+  syscall: 'unlink',
+  path: '/home/hmasarani/.vscode-server/data/logs/20261117T014431/.nfs00000000017c264b0000005a'
+}

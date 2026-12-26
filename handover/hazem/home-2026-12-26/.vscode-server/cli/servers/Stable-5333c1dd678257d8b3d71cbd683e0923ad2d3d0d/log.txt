@@ -1,0 +1,23 @@
+*
+* Visual Studio Code Server
+*
+* By using the software, you agree to
+* the Visual Studio Code Server License Terms (https://aka.ms/vscode-server-license) and
+* the Microsoft Privacy Statement (https://privacy.microsoft.com/en-US/privacystatement).
+*
+Server bound to /tmp/code-d6168200-d1e6-49c3-bb30-6e0af010457c
+Extension host agent listening on /tmp/code-d6168200-d1e6-49c3-bb30-6e0af010457c
+
+[21:29:07] 
+
+
+
+
+[reconnection-grace-time] No CLI argument provided, using default: 10800000ms (10800s)
+[21:29:07] [AgentHostChannel] Registered lazy IPC channel 'agentHostProxy' with shared endpoint discovery
+[21:29:07] Extension host agent started.
+[21:29:07] [<unknown>][858b3408][ManagementConnection] Unknown reconnection token (never seen).
+[21:29:07] [<unknown>][626fc05a][ExtensionHostConnection] Unknown reconnection token (never seen).
+(node:8532) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[21:34:07] ServerLifetime: all consumers inactive, shutting down

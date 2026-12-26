@@ -1,0 +1,30 @@
+*
+* Visual Studio Code Server
+*
+* By using the software, you agree to
+* the Visual Studio Code Server License Terms (https://aka.ms/vscode-server-license) and
+* the Microsoft Privacy Statement (https://privacy.microsoft.com/en-US/privacystatement).
+*
+Server bound to /tmp/code-b22bde7b-eb54-4e22-896f-aa8385690061
+Extension host agent listening on /tmp/code-b22bde7b-eb54-4e22-896f-aa8385690061
+
+[20:05:46] 
+
+
+
+
+[reconnection-grace-time] No CLI argument provided, using default: 10800000ms (10800s)
+[20:05:47] [AgentHostChannel] Registered lazy IPC channel 'agentHostProxy' with shared endpoint discovery
+[20:05:47] Extension host agent started.
+[20:05:47] [<unknown>][b1fac85f][ManagementConnection] New connection established.
+[20:05:47] [<unknown>][2e7679f0][ExtensionHostConnection] New connection established.
+[20:05:47] [<unknown>][2e7679f0][ExtensionHostConnection] Starting extension host process...
+[20:05:47] [<unknown>][2e7679f0][ExtensionHostConnection] <1346425> Launched Extension Host Process.
+(node:1346389) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[20:05:47] [AgentHostChannel] Renderer ctx=[object Object] requested connect to upstream
+[20:05:47] [AgentHostChannel] Opening upstream to 127.0.0.1:52619
+[20:05:48] [<unknown>][2e7679f0][ExtensionHostConnection] <1346425> [reconnection-grace-time] Extension host: read VSCODE_RECONNECTION_GRACE_TIME=10800000ms (10800s)
+
+[20:16:33] [<unknown>][b1fac85f][ManagementConnection] The client has reconnected.
+[20:16:58] [<unknown>][2e7679f0][ExtensionHostConnection] The client has reconnected.

@@ -1,0 +1,25 @@
+# profiling/: TP-4 vs SSM/gate split on SpecBench, Hazem's AIPerf methodology
+
+Python only; each step is one process, launched on orion inside the hold job (`bash hpc/orion/on_orion.sh ...`
+from the login node, or directly from an `ssh ai-orion` shell). Settings live in `config.py`; see
+`docs/sweep_plan_2026-12-26.md` for the reasoning and `handover/hazem/` for the originals being reproduced.
+
+```
+# 1. the sweeps, one model at a time (server per layout, AIPerf over 1..256, 960 requests per level, ignore_eos)
+python -m profiling.sweep --model state-spaces/mamba-2.8b-hf
+python -m profiling.sweep --model nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16
+python -m profiling.sweep --model Qwen/Qwen3.5-35B-A3B
+python -m profiling.sweep --model ai21labs/Jamba-v0.1
+# 2. cache geometry per rank (eager probe), per model and layout
+python -m profiling.cache_slots --model state-spaces/mamba-2.8b-hf --layout tp4      # ... split2p2rot, split2p2
+# 3. tables and charts
+python -m profiling.analyze --run-tag spec_bench_v100
+```
+
+Reruns only fill missing levels (`results/sweeps/<tag>/<model>/<layout>/part_*/concurrency_<c>/`). A smoke test
+of the tooling: `python -m profiling.sweep --model state-spaces/mamba-2.8b-hf --layouts tp4 --levels 1 2 --requests 8 --run-tag smoke`.
+
+What comes from Hazem: the AIPerf flags and 960-per-level methodology (`launch/*.experiment.sh`), the server flags
+(`jamba-sg-fair/serve.sh`), the `InspectCache` worker extension (`vllm_fork/benchmarks/benchmark_mamba_sg.py`) and
+the notebook loader/metrics (`wip-2026-12-21/home/*_benchmark_comparison.ipynb`). What differs, by decision:
+`ignore_eos:true`, CUDA graphs on, EP on for every MoE model, `max_num_seqs 256`, 8 warm-up requests, fp16 on V100.

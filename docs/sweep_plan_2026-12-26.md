@@ -1,7 +1,9 @@
 # Plan: TP-4 vs SSM/gate split, four models, SpecBench concurrency sweep (ai-orion, fp16)
 
-Status: **plan for approval, nothing run yet.** Written 2026-12-26 after the split landed for Nemotron-H and Qwen3.5
-(`docs/sg_hybrid_implementation.md`).
+Status: **approved and running** (decisions 2026-12-26: ignore_eos, option A with 960 requests per level, three layouts
+including Hazem's fixed-role `split2p2`; V100 results stand on their own, no A6000 comparison). Tooling: `profiling/`
+(Python only, one process per step, see `profiling/README.md`). Written after the split landed for Nemotron-H and
+Qwen3.5 (`docs/sg_hybrid_implementation.md`).
 
 ## 1. What is measured
 
@@ -56,12 +58,12 @@ Server (his: `vllm serve <model> --dtype float16 --tensor-parallel-size 4 --enab
 
 ## 3. Execution
 
-One detached chain on orion (`scripts/sg/sweep.sh`, launched through `hpc/orion/on_orion.sh` from a login-node
-`nohup`), per model in the order Mamba-2.8B, Nemotron, Qwen3.5, Jamba (cheap first, Jamba last because it is the
+`python -m profiling.sweep --model <id>` per model (launched through `hpc/orion/on_orion.sh` from a login-node
+`nohup`), in the order Mamba-2.8B, Nemotron, Qwen3.5, Jamba (cheap first, Jamba last because it is the
 slowest and the only one with a memory risk), per layout: start server -> capture capacity lines -> probe-free
-levels 1..256 -> stop server. Then `scripts/sg/cache_slots.py` once per (model, layout) in eager mode (per-rank
-groups, blocks, state bytes). Finally `scripts/sg/summarize_sweep.py` writes `results/sweep_2026-12/summary.csv`
-and `summary.md` (TP vs split ratios per metric and level). Every level is skipped if its artifact exists, so the
+levels 1..256 -> stop server. Then `python -m profiling.cache_slots` once per (model, layout) in eager mode (per-rank
+groups, blocks, state bytes, sequence slots). Finally `python -m profiling.analyze` writes
+`results/sweeps/spec_bench_v100/analysis/{runs.csv, improvement.csv, report.md, <model>.png}`. Every level is skipped if its artifact exists, so the
 chain can be restarted after a failure or the 7-day job rollover without repeating work.
 
 Progress is visible in `logs/sweep_*.log`; I check it periodically and report.
