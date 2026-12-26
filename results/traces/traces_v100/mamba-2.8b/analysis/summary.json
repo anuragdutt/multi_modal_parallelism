@@ -1,0 +1,394 @@
+[
+  {
+    "layout": "split2p2rot",
+    "batch": 1,
+    "mode": "graph",
+    "decode_steps": 29,
+    "matched_fraction": 1.0,
+    "per_rank": [
+      {
+        "rank": 0,
+        "steps": 29,
+        "busy_us": 6148.125275862069,
+        "span_us": 6460.093241379311,
+        "gap_us": 311.96796551724145,
+        "kernels": 597.0,
+        "collective_us": 1761.2495862068968,
+        "graph_kernels": 579.0
+      },
+      {
+        "rank": 1,
+        "steps": 29,
+        "busy_us": 6139.103275862069,
+        "span_us": 6460.025586206896,
+        "gap_us": 320.9223103448276,
+        "kernels": 597.0,
+        "collective_us": 1778.2539310344828,
+        "graph_kernels": 579.0
+      },
+      {
+        "rank": 2,
+        "steps": 29,
+        "busy_us": 6136.835344827586,
+        "span_us": 6460.034965517242,
+        "gap_us": 323.19962068965515,
+        "kernels": 597.0,
+        "collective_us": 1764.768896551724,
+        "graph_kernels": 579.0
+      },
+      {
+        "rank": 3,
+        "steps": 29,
+        "busy_us": 6137.056586206898,
+        "span_us": 6460.052931034482,
+        "gap_us": 322.9963448275861,
+        "kernels": 597.0,
+        "collective_us": 1767.1948275862067,
+        "graph_kernels": 579.0
+      }
+    ]
+  },
+  {
+    "layout": "split2p2rot",
+    "batch": 64,
+    "mode": "graph",
+    "decode_steps": 29,
+    "matched_fraction": 1.0,
+    "per_rank": [
+      {
+        "rank": 0,
+        "steps": 29,
+        "busy_us": 12775.468862068961,
+        "span_us": 13094.38506896552,
+        "gap_us": 318.9162068965518,
+        "kernels": 598.3448275862069,
+        "collective_us": 4459.758931034483,
+        "graph_kernels": 579.0
+      },
+      {
+        "rank": 1,
+        "steps": 29,
+        "busy_us": 12768.04824137931,
+        "span_us": 13094.418551724139,
+        "gap_us": 326.37031034482794,
+        "kernels": 598.3448275862069,
+        "collective_us": 4434.537,
+        "graph_kernels": 579.0
+      },
+      {
+        "rank": 2,
+        "steps": 29,
+        "busy_us": 12755.134827586206,
+        "span_us": 13094.50675862069,
+        "gap_us": 339.3719310344825,
+        "kernels": 598.3448275862069,
+        "collective_us": 4401.6548620689655,
+        "graph_kernels": 579.0
+      },
+      {
+        "rank": 3,
+        "steps": 29,
+        "busy_us": 12770.130551724136,
+        "span_us": 13094.455206896551,
+        "gap_us": 324.3246551724138,
+        "kernels": 598.3448275862069,
+        "collective_us": 4420.404379310345,
+        "graph_kernels": 579.0
+      }
+    ]
+  },
+  {
+    "layout": "split2p2rot",
+    "batch": 8,
+    "mode": "eager",
+    "decode_steps": 29,
+    "matched_fraction": 1.0,
+    "per_rank": [
+      {
+        "rank": 0,
+        "steps": 29,
+        "busy_us": 97790.38275862069,
+        "span_us": 98519.52017241379,
+        "gap_us": 729.137413793103,
+        "kernels": 729.1379310344828,
+        "collective_us": 92693.6005862069,
+        "graph_kernels": 0.0
+      },
+      {
+        "rank": 1,
+        "steps": 29,
+        "busy_us": 6250.088931034483,
+        "span_us": 98226.24189655171,
+        "gap_us": 91976.15296551726,
+        "kernels": 729.1379310344828,
+        "collective_us": 1177.4383448275864,
+        "graph_kernels": 0.0
+      },
+      {
+        "rank": 2,
+        "steps": 29,
+        "busy_us": 97777.23075862072,
+        "span_us": 98519.50710344828,
+        "gap_us": 742.2763448275871,
+        "kernels": 729.1379310344828,
+        "collective_us": 92681.7995862069,
+        "graph_kernels": 0.0
+      },
+      {
+        "rank": 3,
+        "steps": 29,
+        "busy_us": 97779.61968965516,
+        "span_us": 98519.53896551725,
+        "gap_us": 739.919275862069,
+        "kernels": 729.1379310344828,
+        "collective_us": 92681.66644827586,
+        "graph_kernels": 0.0
+      }
+    ]
+  },
+  {
+    "layout": "split2p2rot",
+    "batch": 8,
+    "mode": "graph",
+    "decode_steps": 31,
+    "matched_fraction": 1.0,
+    "per_rank": [
+      {
+        "rank": 0,
+        "steps": 31,
+        "busy_us": 8121.647870967741,
+        "span_us": 8510.501935483871,
+        "gap_us": 388.85406451612874,
+        "kernels": 727.258064516129,
+        "collective_us": 2444.381419354839,
+        "graph_kernels": 707.0
+      },
+      {
+        "rank": 1,
+        "steps": 31,
+        "busy_us": 8112.431806451614,
+        "span_us": 8510.515096774196,
+        "gap_us": 398.08329032258047,
+        "kernels": 727.258064516129,
+        "collective_us": 2439.275870967742,
+        "graph_kernels": 707.0
+      },
+      {
+        "rank": 2,
+        "steps": 31,
+        "busy_us": 7811.156999999999,
+        "span_us": 8510.531677419356,
+        "gap_us": 699.3746774193548,
+        "kernels": 727.258064516129,
+        "collective_us": 2142.9621612903225,
+        "graph_kernels": 707.0
+      },
+      {
+        "rank": 3,
+        "steps": 31,
+        "busy_us": 8113.278806451613,
+        "span_us": 8510.512580645162,
+        "gap_us": 397.2337741935484,
+        "kernels": 727.258064516129,
+        "collective_us": 2444.9800967741935,
+        "graph_kernels": 707.0
+      }
+    ]
+  },
+  {
+    "layout": "tp4",
+    "batch": 1,
+    "mode": "graph",
+    "decode_steps": 29,
+    "matched_fraction": 1.0,
+    "per_rank": [
+      {
+        "rank": 0,
+        "steps": 29,
+        "busy_us": 5587.684620689655,
+        "span_us": 6101.50351724138,
+        "gap_us": 513.8188965517243,
+        "kernels": 725.0,
+        "collective_us": 926.2229655172413,
+        "graph_kernels": 707.0
+      },
+      {
+        "rank": 1,
+        "steps": 29,
+        "busy_us": 5489.1893793103445,
+        "span_us": 6101.179137931036,
+        "gap_us": 611.9897586206898,
+        "kernels": 725.0,
+        "collective_us": 792.8971379310343,
+        "graph_kernels": 707.0
+      },
+      {
+        "rank": 2,
+        "steps": 29,
+        "busy_us": 5472.686344827585,
+        "span_us": 6101.21227586207,
+        "gap_us": 628.525931034483,
+        "kernels": 725.0,
+        "collective_us": 766.531448275862,
+        "graph_kernels": 707.0
+      },
+      {
+        "rank": 3,
+        "steps": 29,
+        "busy_us": 5529.581724137931,
+        "span_us": 6101.258241379312,
+        "gap_us": 571.6765172413794,
+        "kernels": 725.0,
+        "collective_us": 827.4297241379309,
+        "graph_kernels": 707.0
+      }
+    ]
+  },
+  {
+    "layout": "tp4",
+    "batch": 64,
+    "mode": "graph",
+    "decode_steps": 31,
+    "matched_fraction": 1.0,
+    "per_rank": [
+      {
+        "rank": 0,
+        "steps": 31,
+        "busy_us": 9976.717258064515,
+        "span_us": 10406.213677419355,
+        "gap_us": 429.4964193548386,
+        "kernels": 726.258064516129,
+        "collective_us": 1898.8578387096775,
+        "graph_kernels": 707.0
+      },
+      {
+        "rank": 1,
+        "steps": 31,
+        "busy_us": 9973.24258064516,
+        "span_us": 10406.349161290324,
+        "gap_us": 433.1065806451614,
+        "kernels": 726.258064516129,
+        "collective_us": 1934.4429354838705,
+        "graph_kernels": 707.0
+      },
+      {
+        "rank": 2,
+        "steps": 31,
+        "busy_us": 9975.687516129032,
+        "span_us": 10406.156032258064,
+        "gap_us": 430.46851612903225,
+        "kernels": 726.258064516129,
+        "collective_us": 1896.4030322580645,
+        "graph_kernels": 707.0
+      },
+      {
+        "rank": 3,
+        "steps": 31,
+        "busy_us": 9974.341322580643,
+        "span_us": 10406.021870967741,
+        "gap_us": 431.68054838709685,
+        "kernels": 726.258064516129,
+        "collective_us": 1941.5184838709674,
+        "graph_kernels": 707.0
+      }
+    ]
+  },
+  {
+    "layout": "tp4",
+    "batch": 8,
+    "mode": "eager",
+    "decode_steps": 29,
+    "matched_fraction": 1.0,
+    "per_rank": [
+      {
+        "rank": 0,
+        "steps": 29,
+        "busy_us": 134145.8268275862,
+        "span_us": 135065.67162068962,
+        "gap_us": 919.8447931034497,
+        "kernels": 793.1379310344828,
+        "collective_us": 128684.85217241381,
+        "graph_kernels": 0.0
+      },
+      {
+        "rank": 1,
+        "steps": 29,
+        "busy_us": 28691.02510344827,
+        "span_us": 134809.61444827585,
+        "gap_us": 106118.5893448276,
+        "kernels": 793.1379310344828,
+        "collective_us": 23264.38396551724,
+        "graph_kernels": 0.0
+      },
+      {
+        "rank": 2,
+        "steps": 29,
+        "busy_us": 130251.96348275863,
+        "span_us": 135068.39162068965,
+        "gap_us": 4816.42813793104,
+        "kernels": 793.1379310344828,
+        "collective_us": 124799.99782758621,
+        "graph_kernels": 0.0
+      },
+      {
+        "rank": 3,
+        "steps": 29,
+        "busy_us": 115598.69499999998,
+        "span_us": 135006.8182413793,
+        "gap_us": 19408.12324137931,
+        "kernels": 793.1379310344828,
+        "collective_us": 110139.07544827586,
+        "graph_kernels": 0.0
+      }
+    ]
+  },
+  {
+    "layout": "tp4",
+    "batch": 8,
+    "mode": "graph",
+    "decode_steps": 31,
+    "matched_fraction": 1.0,
+    "per_rank": [
+      {
+        "rank": 0,
+        "steps": 31,
+        "busy_us": 7560.756967741935,
+        "span_us": 8122.838709677419,
+        "gap_us": 562.0817419354837,
+        "kernels": 791.258064516129,
+        "collective_us": 853.0165483870968,
+        "graph_kernels": 771.0
+      },
+      {
+        "rank": 1,
+        "steps": 31,
+        "busy_us": 7683.633709677419,
+        "span_us": 8135.900032258064,
+        "gap_us": 452.2663225806451,
+        "kernels": 791.258064516129,
+        "collective_us": 989.216258064516,
+        "graph_kernels": 771.0
+      },
+      {
+        "rank": 2,
+        "steps": 31,
+        "busy_us": 7681.024354838708,
+        "span_us": 8136.007677419355,
+        "gap_us": 454.98332258064505,
+        "kernels": 791.258064516129,
+        "collective_us": 961.9715161290322,
+        "graph_kernels": 771.0
+      },
+      {
+        "rank": 3,
+        "steps": 31,
+        "busy_us": 7674.892032258064,
+        "span_us": 8135.838096774192,
+        "gap_us": 460.94606451612896,
+        "kernels": 791.258064516129,
+        "collective_us": 982.8730645161291,
+        "graph_kernels": 771.0
+      }
+    ]
+  }
+]

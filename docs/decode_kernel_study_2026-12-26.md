@@ -66,34 +66,103 @@ Hypotheses the traces test (H1-H5 are consequences of the table, not yet measure
 `s` = state element size (2 or 4 B); weight bytes are the floor the GEMMs cannot beat. The duplicated
 out_proj is the only weight item the split reads more of than TP-4.
 
-## 3. Measurements
+## 3. Measurements (Mamba-2.8B, graph mode, custom all-reduce on, nsys node tracing)
 
-Filled from `results/traces/traces_v100/mamba-2.8b/analysis/report.md` (graph mode, B = 1, 8, 64; eager
-mode with per-module NVTX at B = 8) and the quick A/B `results/sweeps/spec_bench_v100_car_quick`.
+Traces: `results/traces/traces_v100/mamba-2.8b/` (`trace.nsys-rep` and `trace.sqlite` stay on orion, 35-42 MiB
+each; the analysis, run records and nsys kernel summaries are in the repo). Numbers are per rank and per decode
+step, mean over 29 decode steps of the profiled iteration; node tracing inflates a step by ~25 % (TP-4 at B=1:
+6.2 ms traced against the 4.74 ms ITL AIPerf measured), so compare columns, not absolute values.
 
-(pending)
+### 3.1 Step time and classes (rank 0; the split's four ranks are within 1 % of each other under rotation)
 
-## 4. Optimisations, ranked
+| | B=1 TP-4 | B=1 split | B=8 TP-4 | B=8 split | B=64 TP-4 | B=64 split |
+|---|---|---|---|---|---|---|
+| step span, us | 6,201 | 6,550 (1.06x) | 8,154 | 8,544 (1.05x) | 10,412 | 13,095 (1.26x) |
+| GPU busy, us | 5,590 | 6,151 | 7,564 | 8,134 | 9,979 | 12,778 |
+| kernels per step | 725 | 597 | 791 | 727 | 726 | 598 |
+| gemm, us | 3,258 (321) | 3,353 (225) | 5,226 (386) | 4,632 (354) | 5,824 (321) | 6,497 (225) |
+| collective, us | 926 (130) | 1,761 (162) | 853 (130) | 2,454 (162) | 1,898 (130) | 4,460 (162) |
+| ssm + conv, us | 505 (128) | 251 (64) | 562 (128) | 296 (64) | 1,058 (128) | 822 (64) |
+| elementwise + norm, us | 722 (145) | 734 (145) | 736 (146) | 702 (146) | 939 (146) | 903 (146) |
+| memcpy, us | 155 (76) | 27 (12) | 162 (76) | 27 (12) | 190 (76) | 28 (12) |
 
-(pending: each item carries the per-step time it recovers, taken from section 3)
+(launches per step in parentheses.) The split launches fewer kernels per rank because its gate-role layers
+are short, and it has no `output[:n] = out` copy (the reducing kernel writes the mixer output directly).
 
-Candidates, in the order the table of section 1 suggests:
+### 3.2 The kernels that scale with batch (mean us per launch, rank 0)
 
-1. Custom all-reduce for the split's collectives (done 2026-12-26; closes the H1 part of the gap).
-2. TP-style out_proj sharding: after the join, each pair rank multiplies only its d_inner/4 channel quarter
-   and the reduction becomes one 4-way custom all-reduce over the TP group instead of a 2-way role SUM:
-   removes the duplicated out_proj bytes (H2, -0.42 GB per rank per step) for a slightly larger collective.
-3. Fuse the residual add and the next layer's RMSNorm into the reducing kernel's epilogue (the pattern
-   FlashInfer uses on Hopper): one fewer node per layer in both arms, and one fewer round trip of the
-   hidden state.
-4. Remove the pad/`.contiguous()` copies before the join and the `.contiguous()` before dt_proj by writing
-   the producers into the layout the consumer wants (two to three nodes per SSM-role layer).
-5. Fuse SiLU into the PRODUCT all-reduce (gate rank contributes raw z, the kernel applies SiLU while it
-   loads): one node per gate-role layer; off the critical path unless H5 shows the gate rank is late.
-6. Fuse the x_proj all-reduce and dt_proj chain (x_proj → AR → split → dt_proj) into one kernel for decode:
-   the operands are tiny (B×192), the cost is three to four nodes per layer in every arm.
-7. State dtype: fp16 SSM state halves H3's traffic in both arms (`--mamba-ssm-cache-dtype`); a numerical
-   check against fp32 is needed first.
+| kernel | role | B=1 TP / split | B=8 TP / split | B=64 TP / split |
+|---|---|---|---|---|
+| `Kernel2` / `gemv2T_kernel_val` (cuBLAS GEMM/GEMV) | projections | 11.3 / 16.2 | 18.6 / 21.2 | 21.7 / 33.0 |
+| `cross_device_reduce_1stage` (custom all-reduce, wait included) | collectives | 7.0 / 10.8 | 6.3 / 15.0 | 14.0 / 27.1 |
+| `_selective_scan_update_kernel` (Triton) | scan, 1280 vs 2560 channels | 4.2 / 4.2 | 5.1 / 5.5 | 11.7 / 19.6 |
+| `_causal_conv1d_update_kernel` (Triton) | conv, 1280 vs 2560 channels | 3.7 / 3.7 | 3.6 / 3.8 | 4.8 / 6.1 |
+| `splitKreduce_kernel` (cuBLAS split-K epilogue) | after in_proj / out_proj / x_proj | 4.1 / 4.2 | 3.5 / 3.4 | 3.9 / 4.1 |
+| `unrolled_elementwise_kernel` (strided copy before the scan) | mixer | 6.3 / 7.4 | 6.3 / 7.5 | 6.4 / 7.5 |
+| `triton_red_fused_fused_add_rms_norm_0` | norm | 3.5 / 3.5 | 3.6 / 3.6 | 4.3 / 4.2 |
+
+### 3.3 One layer in order (eager trace with per-module NVTX, B=8, real kernel durations; the collectives spin
+on the CPU-bound eager pace and are not timings)
+
+TP-4 layer, 15 launches: `rms_norm` 3.6 | in_proj `Kernel2` 29.8 + `splitKreduce` 3.9 | conv 2.9 | x_proj
+`gemmSN_TN` **17.1** + memcpy 1.2 + all-reduce | dt_proj `Kernel2` 7.3 | strided copy 6.1 | scan 4.3 | out_proj
+`Kernel2` 15.6 + `splitKreduce` 2.3 + memcpy 1.3 + all-reduce | output memcpy 1.2.
+
+Split, SSM-role layer, 17 launches: `fused_add_rms_norm` 3.4 | in_proj (x half) `Kernel2` 24.7 + `splitKreduce`
+2.4 | conv 3.4 | x_proj `Kernel2` 9.4 + `splitKreduce` 3.3 | memcpy 1.2 + role SUM | dt_proj `Kernel2` 4.7 |
+strided copy 6.8 | scan 4.7 | memcpy 1.2 + pair PRODUCT (7.4 when the peer is ready) | out_proj (half)
+`Kernel2` **27.7** + `splitKreduce` 2.8 | memcpy 1.9 + role SUM.
+
+Split, gate-role layer: norm | in_proj (z half) `Kernel2` ~25 + `splitKreduce` | SiLU 5.1 | memcpy + pair PRODUCT
+(waits for the SSM chain) | out_proj (half) `Kernel2` ~28 + `splitKreduce` | memcpy + role SUM.
+
+### 3.4 Reading
+
+- **H1 confirmed and fixed.** With the custom kernel the collective class at B=1 is 1.76 ms for 162 launches
+  (10.8 us each, waiting included) against 5.7 ms the PyNCCL path cost (section 11 of the sweep plan). At
+  B=1 and B=8 the whole split-vs-TP difference is +0.35-0.4 ms per step (+5-6 %): one more collective per
+  layer and the gate rank's wait, minus the savings of lighter gate layers.
+- **H2 confirmed.** out_proj on the pair's channel half is 27.7 us against TP-4's 15.6 us at B=8 (+12 us
+  per layer, +0.8 ms per step); at B=64 the GEMM class is +673 us per step although the split launches
+  fewer GEMMs.
+- **H3 confirmed at B=64.** The scan on 2560 channels takes 19.6 us against 11.7 (+8 us per layer), the conv
+  +1.3 us; at B=1 and B=8 both are latency-bound and cost the same. Together with H2 this is the +2.8 ms per
+  step (+26 %) at B=64, i.e. the ITL gap the quick A/B measured at c=64.
+- **H4 confirmed.** 725 graph nodes in 6.2 ms at B=1: the TP-4 step is a chain of 5-30 us kernels; the
+  per-layer kernel count, not bytes, sets the floor at low concurrency. The split's SSM-role layer has 17
+  launches against TP-4's 15.
+- **H5 confirmed.** The split's collective means (10.8 / 15.0 / 27.1 us) exceed the intrinsic 2-rank
+  reduction time (the join takes 7.4 us when both ranks are ready); the excess is the gate rank waiting for
+  the SSM chain, and it grows with batch because the SSM chain does (scan, conv, x_proj on 2x channels).
+  Section 3.5 (layer segments) quantifies it per role.
+- **Shared inefficiencies (both arms).** cuBLAS picks `gemmSN_TN_kernel` for TP-4's 8x1280 by 1280x192 x_proj
+  (17.1 us for 0.5 MB of weights; the split's 2x larger x_proj runs in 12.7 us); every in_proj/out_proj GEMM
+  carries a `splitKreduce_kernel` (2.3-4.1 us); the strided copy before the scan costs 6.1-7.5 us per layer;
+  the 13 MB in_proj GEMM reaches 440-530 GB/s of the V100's 900. None of these is specific to the split.
+
+### 3.5 Layer segments
+
+(filled from `layer_segments.csv` after the analysis re-run: SSM-role and gate-role layer span, collective
+share and kernel count per role and batch size.)
+
+## 4. Optimisations, ranked by the decode time they recover (per step, 64 layers, from section 3)
+
+| # | change | arm | per layer | per step at B=8 | notes |
+|---|---|---|---|---|---|
+| 1 | custom all-reduce for the pair PRODUCT and role SUM (done 2026-12-26) | split | -89 us | -5.7 ms | measured by the quick A/B: ITL 11.1 -> 5.4 ms at c=1 |
+| 2 | fused SSM-parameter kernel: x_proj matvec + its all-reduce + dt_proj + softplus + the strided copy in one kernel (x_proj is 0.5-1 MB, dt_proj 0.4-0.8 MB, operands B x 192) | both | TP -28 us, split SSM layer -20 us | TP -1.8 ms (22 %), split -0.65 ms (8 %) | removes 4-5 launches and one all-reduce latency per layer; the biggest single item at low concurrency and it favours TP-4 |
+| 3 | TP-style out_proj sharding after the join: each pair rank multiplies its d_inner/4 quarter, one 4-way custom all-reduce over TP replaces the 2-way role SUM | split | -10 us (27.7 -> ~15.6 GEMM, +3 us collective) | -0.65 ms (8 %); at B=64 about -1 ms | removes H2 and gives the idle gate rank half of the out_proj; out_proj weight bytes back to TP-4's |
+| 4 | a small-M GEMV/GEMM path for the projections (hand-written fp16 GEMV or pinned cuBLASLt algorithms for M <= 16): no `splitKreduce`, no `gemmSN_TN`, in_proj at >= 700 GB/s | both | TP -20 us, split -15 us | TP -1.3 ms (16 %), split -1.0 ms (12 %) | cuBLAS heuristics on Volta leave 30-50 % on the table at M = 1-8 |
+| 5 | fuse residual add + RMSNorm (and TP-4's output copy) into the reducing kernel's epilogue, one block per token row | both | -5 to -7 us | -0.35 to -0.45 ms (5 %) | the custom all-reduce already owns the output buffer in the split |
+| 6 | keep the token-major layout through dt_proj and the scan (no `unrolled_elementwise` strided copy) | both | -7 us | -0.45 ms (5 %) | part of item 2 if that is built |
+| 7 | fuse SiLU and the join's input copy into the PRODUCT all-reduce (gate rank contributes raw z) | split | -8 us on the gate layer | ~0 on the critical path | the gate rank idles anyway; only worth it after items 2-3 shorten the SSM chain |
+| 8 | fp16 SSM state (`--mamba-ssm-cache-dtype float16`) | both | B=64: TP -5 us, split -9 us | TP -0.3 ms, split -0.6 ms at B=64 | halves H3's traffic; needs a numerical check |
+
+What stays after items 2-6: the SSM-role chain is still one scan and one conv on 2x channels plus one extra
+collective per layer, i.e. the split's floor is TP-4's step plus about 64 x (scan + conv width penalty + ~7 us):
+near parity at B <= 8, 10-15 % behind at B = 64 instead of 26 %, in exchange for the 2x SSM-state capacity per
+rank that rotation keeps (sweep plan section 9). Item 2 moves TP-4 more than the split, so the ratio only
+improves through items 3, 7 and the width effects; the absolute ITL of both arms improves through 2, 4, 5, 6.
 
 ## 5. MoE hybrids (Nemotron 3 Nano, Qwen3.5, Jamba)
 
