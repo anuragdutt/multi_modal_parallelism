@@ -124,3 +124,19 @@ processes die at the boundary. Any option fits before then if started by 2026-12
 - `results/sweep_2026-12/summary.{csv,md}`: one row per (model, layout, concurrency) with all metrics and the
   cache-capacity columns; TP-vs-split ratio tables; cache-slot table per layout from the probe.
 - A write-up in `docs/` with the figures and the cache-slot analysis.
+
+## 8. First finding during execution (2026-12-26, Mamba-2.8B, graph mode)
+
+At c=1 the 2+2 rotated split reached 86 output tok/s against 187 for TP-4 (ITL 11.1 vs 4.7 ms; TTFT p50 58 vs
+78 ms), the reverse of Hazem's eager A6000 result and of the eager smoke test on these V100s (split 128 vs TP 86
+tok/s). The server logs explain the difference: on orion's NVLink mesh the TP-4 server runs its 128 per-step
+all-reduces through vLLM's custom all-reduce kernel inside the CUDA graph ("Registering 260 cuda graph addresses"),
+while the split's PRODUCT join and role-group SUM go through pynccl (only 4 custom-all-reduce addresses registered:
+the non-mixer collectives). The custom all-reduce implements SUM over the whole TP group only, so the split cannot
+use it as written. guppy's broken PCIe peer-to-peer had hidden this: there both arms used NCCL.
+
+Consequences: (1) the sweep stays as agreed (TP with its production collective path vs the split as implemented);
+(2) a control arm `tp4-nccl` (stock TP with `--disable-custom-all-reduce`) is available in `profiling/config.py` to
+quantify how much of the gap is the collective backend rather than the placement; it is not run unless requested;
+(3) a custom-all-reduce-class kernel for the pair PRODUCT and the role SUM is the obvious optimisation for the split
+on NVLink hardware (the "kernel optimisations" phase).

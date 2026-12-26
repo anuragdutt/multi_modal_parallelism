@@ -58,6 +58,11 @@ LAYOUTS: dict[str, list[str]] = {
     "tp4": [],
     "split2p2": SG_BASE,                        # Hazem's fixed-role split
     "split2p2rot": SG_BASE + ["--sg-rotate-roles"],
+    # Control arm, not in the default set: stock TP with vLLM's custom all-reduce kernel disabled, so that every
+    # collective goes through NCCL as the split's do (the split's PRODUCT join and role-group SUM cannot use the
+    # custom all-reduce, which only implements SUM over the whole TP group). Separates "collective backend" from
+    # "placement" in the TP-vs-split gap on NVLink hardware.
+    "tp4-nccl": ["--disable-custom-all-reduce"],
 }
 DEFAULT_LAYOUTS = ["tp4", "split2p2rot", "split2p2"]
 

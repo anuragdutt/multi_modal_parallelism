@@ -25,6 +25,7 @@ from profiling.config import LAYOUTS, RESULTS_ROOT, TP_SIZE, Environment, model_
 
 SG_KWARGS = {
     "tp4": {},
+    "tp4-nccl": dict(disable_custom_all_reduce=True),
     "split2p2": dict(enable_sg_parallel=True, tensor_parallel_ssm_size=2, tensor_parallel_gate_size=2),
     "split2p2rot": dict(enable_sg_parallel=True, tensor_parallel_ssm_size=2, tensor_parallel_gate_size=2, sg_rotate_roles=True),
 }

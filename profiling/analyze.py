@@ -22,7 +22,7 @@ import pandas as pd
 from profiling.config import LEVELS, MODELS, RESULTS_ROOT, TP_SIZE
 
 BASELINE = "tp4"
-CANDIDATES = ["split2p2rot", "split2p2"]
+CANDIDATES = ["split2p2rot", "split2p2", "tp4-nccl"]   # tp4-nccl: control arm (TP with NCCL-only collectives)
 HIGHER = ["tokens_s", "req_s", "user_tokens_s"]
 LOWER = [f"{m}_{s}" for m in ["request", "first", "gap"] for s in ["avg", "p50", "p95", "p99"]] + ["queue_s", "error_pct"]
 
@@ -202,7 +202,7 @@ def charts(runs: pd.DataFrame, out_dir: Path) -> None:
     panels = [("tokens_s", "Output throughput (tok/s)", False), ("request_p95", "p95 request latency (s)", True),
               ("first_p95", "p95 TTFT (s)", True), ("gap_avg", "mean inter-token latency (ms)", False), ("user_tokens_s", "tok/s per user", False),
               ("kv_usage_max", "max KV-cache usage (fraction)", False)]
-    styles = {BASELINE: ("o", "-"), "split2p2rot": ("s", "--"), "split2p2": ("^", ":")}
+    styles = {BASELINE: ("o", "-"), "split2p2rot": ("s", "--"), "split2p2": ("^", ":"), "tp4-nccl": ("d", "-.")}
     for model, frame in runs.groupby("model"):
         fig, axes = plt.subplots(2, 3, figsize=(16, 8.5))
         for ax, (key, title, logy) in zip(axes.flat, panels):
