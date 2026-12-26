@@ -1,0 +1,124 @@
+# Plan: TP-4 vs SSM/gate split, four models, SpecBench concurrency sweep (ai-orion, fp16)
+
+Status: **plan for approval, nothing run yet.** Written 2026-12-26 after the split landed for Nemotron-H and Qwen3.5
+(`docs/sg_hybrid_implementation.md`).
+
+## 1. What is measured
+
+| axis | values |
+|---|---|
+| models | `state-spaces/mamba-2.8b-hf`, `ai21labs/Jamba-v0.1`, `nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16`, `Qwen/Qwen3.5-35B-A3B` |
+| layouts | `tp4` (stock TP), `split2p2rot` (2 SSM + 2 gate, roles rotate per mixer), `split2p2` (same, fixed roles; needed to isolate the rotation effect on cache slots) |
+| concurrency | 1, 2, 4, 8, 16, 32, 64, 128, 256 |
+| dataset | AIPerf `--public-dataset spec_bench` (480 single-turn SpecBench prompts: writing, reasoning, math, coding; the NVIDIA tutorial setup) |
+| client metrics (AIPerf) | TTFT, inter-token latency, request latency (avg, p50, **p95**, p99), request throughput, output token throughput, output tokens per request |
+| server metrics (AIPerf scrapes `/metrics` during every level) | `vllm:kv_cache_usage_perc` (mean, max), `vllm:num_requests_running/waiting`, `vllm:num_preemptions`, prefix-cache hits |
+| cache capacity ("SSM cache slots") | per (model, layout): `GPU KV cache size` in tokens and `Maximum concurrency` from the engine, attention block size, per-rank KV-cache groups, blocks per group, Mamba layers owned and Mamba state bytes per sequence (probe `scripts/sg/cache_slots.py`) |
+| precision | float16 everywhere (V100; `MMP_DTYPE`). Nemotron keeps vLLM's default fp32 Mamba state on both arms (like for like) |
+
+The cache-slot argument: under rotation each SSM rank owns half of the Mamba layers at a double-width state slice, so
+the per-sequence state footprint per rank equals TP's while gate ranks hold none; fixed roles put all layers on the
+same two ranks. The probe plus `kv_cache_usage_perc` at each concurrency show slots available vs used per layout.
+
+## 2. Methodology (Hazem's AIPerf setup, reproduced)
+
+Client, exactly his flags (`handover/hazem/launch/jamba-sg-tp.experiment.sh`):
+
+```
+aiperf profile --model <id> --url http://127.0.0.1:8000 --endpoint-type completions --streaming \
+  --public-dataset spec_bench --concurrency <c> --osl 128 --extra-inputs temperature:0 min_tokens:1 \
+  --request-count 960 --ui simple --output-artifact-dir results/bench/spec_bench_<layout>_<model>_<ts>_c<c>
+```
+
+- `--osl 128` caps max_tokens at 128 (his cap; outputs stop earlier at EOS, `min_tokens:1`). This is **not**
+  `ignore_eos` (the 2026-12-21 note said ignore_eos; Hazem's methodology did not use it). Decision point D1 below.
+- 960 requests per concurrency level = two passes over the 480 prompts, as his comment says.
+- One server launch per (model, layout); the nine levels run against it in ascending order, each level its own
+  AIPerf invocation (per-level artifacts, resumable), no prefix-cache reset between levels (as his runs).
+- Warm-up: 8 requests before the first level (`--warmup-request-count 8` on level 1 only). His scripts had none;
+  the c=1 level would otherwise absorb kernel warm-up. Noted as the one client-side deviation.
+
+Server (his: `vllm serve <model> --dtype float16 --tensor-parallel-size 4 --enable-expert-parallel --enforce-eager
+[+ SG flags]`, defaults otherwise), ours per `scripts/sg/serve.sh`:
+
+| setting | value | reason |
+|---|---|---|
+| dtype | float16 | user; V100 |
+| TP | 4 (`tp4`), 4 = 2+2 (`split2p2`, `split2p2rot`) | |
+| CUDA graphs | on (`EAGER=0`, vLLM default `FULL_AND_PIECEWISE`) | user decision 2026-12-21 ("use CUDA graphs wherever possible"); Hazem ran eager. Verified today on both hybrids. |
+| EP | on for Jamba (his), Nemotron, Qwen3.5 (user decision); n/a for Mamba-2.8B | |
+| prefix caching | vLLM default (on), no resets | his default |
+| `max_num_seqs` | 256 | must admit c=256 |
+| `max_model_len` | 4096; **2048 for Jamba** (24 GiB of weights per 32 GB card) | SpecBench prompts are short (mean 55, p99 ~100 tokens) |
+| `gpu_memory_utilization` | 0.90; **0.95 for Jamba** | |
+| NCCL | P2P on (NVLink; env.sh) | guppy's `NCCL_P2P_DISABLE=1` was a guppy-only workaround |
+| host | orion hold job (4x V100, **8 CPUs**, 62.5 GB) | |
+
+## 3. Execution
+
+One detached chain on orion (`scripts/sg/sweep.sh`, launched through `hpc/orion/on_orion.sh` from a login-node
+`nohup`), per model in the order Mamba-2.8B, Nemotron, Qwen3.5, Jamba (cheap first, Jamba last because it is the
+slowest and the only one with a memory risk), per layout: start server -> capture capacity lines -> probe-free
+levels 1..256 -> stop server. Then `scripts/sg/cache_slots.py` once per (model, layout) in eager mode (per-rank
+groups, blocks, state bytes). Finally `scripts/sg/summarize_sweep.py` writes `results/sweep_2026-12/summary.csv`
+and `summary.md` (TP vs split ratios per metric and level). Every level is skipped if its artifact exists, so the
+chain can be restarted after a failure or the 7-day job rollover without repeating work.
+
+Progress is visible in `logs/sweep_*.log`; I check it periodically and report.
+
+## 4. Time estimate
+
+Per-request latency at c=1 (TTFT + ~110 output tokens x ITL), estimated from today's V100 runs (Mamba-2.8B measured:
+ITL 6.8 ms, TTFT 0.19 s) and active-parameter scaling for the others; AIPerf time per level = max(960 x L / c,
+960 x 110 tokens / peak throughput):
+
+| model | L at c=1 | AIPerf, 9 levels, one layout | startups (graph compile, first per layout) |
+|---|---|---|---|
+| Mamba-2.8B | ~0.9 s | ~30 min | ~4 min |
+| Nemotron 3 Nano | ~2.8 s | ~90 min | 13 / 23 / 23 min (measured today) |
+| Qwen3.5-35B-A3B | ~3.0 s | ~100 min | 11 / 17 / 17 min (measured today) |
+| Jamba-v0.1 | ~4.5 s | ~150 min | ~12 min each (not yet measured in graph mode) |
+
+| option | content | estimate |
+|---|---|---|
+| **A** (requested): Hazem's 960 requests per level, 3 layouts | 4 models x 3 layouts x 9 levels, 103,680 requests | **~24 h** (AIPerf ~18 h + startups ~2.5 h + probes ~0.8 h + 10% slack) |
+| A2: same, 2 layouts (`tp4`, `split2p2rot`) | 69,120 requests | ~16 h |
+| **B**: scaled requests per level (64 at c=1,2; 96 at 4; 128 at 8; 256 at 16; 480 at >=32), 3 layouts | 16,704 requests | ~5.5 h |
+| B2: scaled, 2 layouts | | ~4 h |
+
+The c=1 and c=2 levels dominate option A (960 sequential requests at 3-5 s each for the big models). Option B keeps
+Hazem's flags and the full set of levels and changes only the request count at low concurrency, where the per-request
+statistics converge long before 960 samples; the high-concurrency levels keep the full 480-prompt pass.
+
+The current hold job (112409) ends 2026-12-31 06:46 UTC; the chained job takes over the same node but running
+processes die at the boundary. Any option fits before then if started by 2026-12-29.
+
+## 5. Risks and caveats
+
+- **8 CPUs in the hold job.** vLLM (API server, engine, 4 workers) and the AIPerf client share them. At c >= 128
+  the client may become the bottleneck (visible as TTFT p99 inflation with flat GPU utilisation). Mitigation:
+  record CPU load per level; if it shows, rerun the top levels after resubmitting the hold with
+  `hpc/orion/hold.sbatch` (16 CPUs) at the next rollover.
+- **Jamba on 32 GB cards**: 24 GiB of weights per GPU leaves ~5 GB for cache; `max_model_len 2048`,
+  `gpu_memory_utilization 0.95`. If the split's SSM ranks run out of memory at 256, the level is recorded as failed
+  and the sweep continues.
+- **fp16 vs Hazem's/guppy's numbers**: the V100 numbers are a self-contained comparison (TP-4 vs split on the same
+  hardware), not comparable in absolute terms with his A6000 results.
+- **Startup time** is dominated by torch.compile (11-23 min for the hybrids); it is excluded from the metrics but
+  included in the wall-clock estimate.
+
+## 6. Decisions needed before launch
+
+- D1: output cap. Hazem's `--osl 128` + `min_tokens:1` (outputs <= 128, stop at EOS) **or** `ignore_eos:true`
+  (exactly 128 tokens per request, uniform load). Default if no answer: Hazem's.
+- D2: option A (24 h), A2 (16 h), B (5.5 h) or B2 (4 h). Default if no answer: A, as requested.
+- D3: layouts: include `split2p2` (fixed roles) to isolate the rotation effect on cache slots, or only `tp4` vs
+  `split2p2rot`. Default: include.
+
+## 7. Deliverables
+
+- `results/bench/spec_bench_<layout>_<model>_<ts>_c<c>/` per level: AIPerf exports (json/csv/console), server
+  config, `kv_capacity.json`, server metrics export (KV usage time series).
+- `results/sweep_2026-12/summary.{csv,md}`: one row per (model, layout, concurrency) with all metrics and the
+  cache-capacity columns; TP-vs-split ratio tables; cache-slot table per layout from the probe.
+- A write-up in `docs/` with the figures and the cache-slot analysis.
