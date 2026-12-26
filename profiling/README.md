@@ -28,3 +28,14 @@ What comes from Hazem: the AIPerf flags and 960-per-level methodology (`launch/*
 (`jamba-sg-fair/serve.sh`), the `InspectCache` worker extension (`vllm_fork/benchmarks/benchmark_mamba_sg.py`) and
 the notebook loader/metrics (`wip-2026-12-21/home/*_benchmark_comparison.ipynb`). What differs, by decision:
 `ignore_eos:true`, CUDA graphs on, EP on for every MoE model, `max_num_seqs 256`, 8 warm-up requests, fp16 on V100.
+
+# 4. decode kernel study: nsys traces, kernel analysis, ncu (when counters are allowed)
+#    one process at a time, GPUs idle (not during a sweep or a build)
+python -m profiling.trace --model state-spaces/mamba-2.8b-hf                      # tp4 + split2p2rot, B = 1, 8, 64, CUDA graphs
+python -m profiling.trace --model state-spaces/mamba-2.8b-hf --mode eager --batch-sizes 8   # per-module NVTX attribution
+python -m profiling.analyze_trace --run-tag traces_v100                          # results/traces/traces_v100/<model>/analysis/report.md
+python -m profiling.ncu --check                                                  # orion: ERR_NVGPUCTRPERM (admin-only counters) -> request text
+python -m profiling.ncu --model state-spaces/mamba-2.8b-hf --layout split2p2rot --batch-size 8   # once counters are allowed
+
+# 5. why MoE hybrids crawl on V100: Triton fused_moe_kernel (no mma on sm70) vs a cuBLAS loop, one GPU
+CUDA_VISIBLE_DEVICES=0 python -m profiling.moe_kernel_check                      # results/kernels/moe_kernel_check_*.json

@@ -95,23 +95,30 @@ class Environment:
                 raise SystemExit(f"{name} not found at {path}; source scripts/sg/env.sh or set MMP_PY / MMP_AIPERF")
 
 
-def serve_command(env: Environment, spec: ModelSpec, layout: str, eager: bool = False, port: int = PORT) -> list[str]:
-    cmd = [
-        str(env.vllm), "serve", spec.model_id,
+MAX_NUM_SEQS = 256
+
+
+def engine_args(env: Environment, spec: ModelSpec, layout: str, eager: bool = False) -> list[str]:
+    """Engine flags shared by the sweep servers (`vllm serve`), the traces and the ncu runs (`vllm bench latency`):
+    precision, TP 4, the layout's SG flags, the model's context and memory settings, EP for MoE models."""
+    args = [
         "--dtype", env.dtype,
         "--tensor-parallel-size", str(TP_SIZE),
         *LAYOUTS[layout],
         "--max-model-len", str(spec.max_model_len),
-        "--max-num-seqs", "256",
+        "--max-num-seqs", str(MAX_NUM_SEQS),
         "--gpu-memory-utilization", str(spec.gpu_memory_utilization),
-        "--port", str(port),
-        "--host", "127.0.0.1",
     ]
     if spec.expert_parallel:
-        cmd.append("--enable-expert-parallel")
+        args.append("--enable-expert-parallel")
     if eager:
-        cmd.append("--enforce-eager")
-    return cmd
+        args.append("--enforce-eager")
+    return args
+
+
+def serve_command(env: Environment, spec: ModelSpec, layout: str, eager: bool = False, port: int = PORT) -> list[str]:
+    return [str(env.vllm), "serve", spec.model_id, *engine_args(env, spec, layout, eager),
+            "--port", str(port), "--host", "127.0.0.1"]
 
 
 def aiperf_command(env: Environment, spec: ModelSpec, levels: list[int], artifact_dir: Path, *,
