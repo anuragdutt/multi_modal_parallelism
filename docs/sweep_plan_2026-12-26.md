@@ -221,3 +221,37 @@ Run tag `spec_bench_v100_car_quick`: the three layouts at concurrency 1, 8 and 6
   not comparable between the two runs (240 requests = four rounds, dominated by the opening burst).
 - Rotation vs fixed roles is within noise at these request counts; the full rerun (`spec_bench_v100_car`, 960
   per level, all nine levels) decides.
+
+## 12. Mamba-2.8B rerun with the custom all-reduce, all nine levels (2026-12-26 13:14-15:05 UTC)
+
+Run tag `spec_bench_v100_car`: the campaign procedure of section 2 unchanged (three layouts, 960 requests per
+level, ignore_eos, CUDA graphs, 8 warm-up requests), with the split's pair PRODUCT and role SUM on the IPC custom
+all-reduce. "before" = section 9 (PyNCCL for the split's collectives). Full cell-by-cell table:
+`results/sweeps/spec_bench_v100_car/analysis/compare_spec_bench_v100.md`; charts and improvement tables:
+`results/sweeps/spec_bench_v100_car/analysis/`.
+
+| c | TP-4 tok/s | rot tok/s (vs TP, before) | fixed tok/s (vs TP, before) | TP-4 ITL ms | rot ITL ms (before) | TP-4 req p95 s | rot req p95 s (before) |
+|---|---|---|---|---|---|---|---|
+| 1 | 186 | 168 (0.90x, 0.46x) | 164 (0.88x, 0.45x) | 4.74 | 5.44 (11.12) | 0.69 | 0.79 (1.52) |
+| 2 | 275 | 247 (0.90x, 0.51x) | 234 (0.85x, 0.47x) | 6.16 | 7.24 (13.44) | 0.95 | 1.08 (1.89) |
+| 4 | 531 | 467 (0.88x, 0.50x) | 446 (0.84x, 0.45x) | 6.11 | 7.27 (13.98) | 1.07 | 1.25 (2.11) |
+| 8 | 896 | 838 (0.94x, 0.54x) | 797 (0.89x, 0.50x) | 7.10 | 7.55 (14.72) | 1.33 | 1.59 (2.45) |
+| 16 | 1,529 | 1,238 (0.81x, 0.50x) | 1,187 (0.78x, 0.47x) | 7.73 | 9.31 (18.27) | 1.76 | 2.39 (3.35) |
+| 32 | 2,019 | 1,536 (0.76x, 0.53x) | 1,458 (0.72x, 0.49x) | 10.59 | 14.86 (26.02) | 2.78 | 4.09 (5.16) |
+| 64 | 2,672 | 1,816 (0.68x, 0.58x) | 1,792 (0.67x, 0.51x) | 14.42 | 23.61 (36.21) | 4.47 | 7.18 (7.96) |
+| 128 | 2,961 | 1,961 (0.66x, 0.55x) | 1,981 (0.67x, 0.52x) | 23.53 | 39.94 (59.96) | 6.59 | 10.89 (13.67) |
+| 256 | 3,096 | 2,000 (0.65x, 0.60x) | 2,030 (0.66x, 0.60x) | 50.81 | 75.91 (91.52) | 10.61 | 16.19 (20.15) |
+
+- Output throughput of the rotated split against TP-4: 0.88-0.94x up to concurrency 8 (0.45-0.54x before),
+  0.81x at 16, 0.76x at 32, 0.65-0.68x from 64 on (0.58-0.60x before). TP-4 reproduces within 1-3 % across
+  the two runs (c = 128: 2,961 vs 3,045 tok/s is the largest deviation).
+- Inter-token latency of the rotated split: 5.4 ms at c = 1 (TP-4 4.7), 7.3-7.6 ms up to c = 8 (TP-4 6.1-7.1),
+  then the width effects of the kernel study take over: 23.6 ms vs 14.4 at c = 64, 75.9 vs 50.8 at c = 256.
+- Request latency p95 improved at every level against the PyNCCL run (e.g. 0.79 vs 1.52 s at c = 1, 7.2 vs
+  8.0 s at c = 64); TTFT p50 of the split is now above TP-4's at c >= 32 (the faster decode admits more work
+  between prefills; the join of prefill chunks above 8 MB still falls back to PyNCCL, `max_size`).
+- Rotated vs fixed roles: the rotated split is 2-5 % ahead up to c = 32 and equal within noise above; its
+  cache capacity is 36,864,000 tokens against 18,337,792 for fixed roles and
+  37,318,656 for TP-4 (server records; per-rank slots in `cache_slots.json` of each layout).
+- Where the remaining gap comes from, kernel by kernel, and what recovers it:
+  `docs/decode_kernel_study_2026-12-26.md` (sections 3-4).

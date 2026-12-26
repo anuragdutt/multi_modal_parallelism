@@ -1,0 +1,111 @@
+# AIPerf Server Metrics Export (CSV)
+# aiperf_version: 0.14.0
+# schema_version: 1.0
+# benchmark_id: 9bee781529ce4b12aa947ecddeca1106
+# Note: Same benchmark_id and version appear in JSON and Parquet exports
+#
+Endpoint,Type,Metric,Unit,avg,min,max,std,p1,p5,p10,p25,p50,p75,p90,p95,p99,engine,model_name,reason,sleep_state,Description
+127.0.0.1:8000,gauge,process_max_fds,,65535.0000,65535.0000,65535.0000,0.0000,65535.0000,65535.0000,65535.0000,65535.0000,65535.0000,65535.0000,65535.0000,65535.0000,65535.0000,,,,,Maximum number of open file descriptors.
+127.0.0.1:8000,gauge,process_open_fds,,58.0000,58.0000,58.0000,0.0000,58.0000,58.0000,58.0000,58.0000,58.0000,58.0000,58.0000,58.0000,58.0000,,,,,Number of open file descriptors.
+127.0.0.1:8000,gauge,process_resident_memory_bytes,bytes,1077640656.3947,1075380224.0000,1078329344.0000,1066172.2490,1075380224.0000,1075380224.0000,1075380224.0000,1077739520.0000,1078329344.0000,1078329344.0000,1078329344.0000,1078329344.0000,1078329344.0000,,,,,Resident memory size in bytes.
+127.0.0.1:8000,gauge,process_start_time_seconds,seconds,1798295179.1700,1798295179.1700,1798295179.1700,0.0000,1798295179.1700,1798295179.1700,1798295179.1700,1798295179.1700,1798295179.1700,1798295179.1700,1798295179.1700,1798295179.1700,1798295179.1700,,,,,Start time of the process since unix epoch in seconds.
+127.0.0.1:8000,gauge,process_virtual_memory_bytes,bytes,7188205568.0000,7188205568.0000,7188205568.0000,0.0000,7188205568.0000,7188205568.0000,7188205568.0000,7188205568.0000,7188205568.0000,7188205568.0000,7188205568.0000,7188205568.0000,7188205568.0000,,,,,Virtual memory size in bytes.
+127.0.0.1:8000,gauge,vllm:kv_cache_usage_perc,ratio,0.0004,0.0000,0.0004,0.0001,0.0000,0.0002,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0.0004,0,state-spaces/mamba-2.8b-hf,,,KV-cache usage. 1 means 100 percent usage.
+127.0.0.1:8000,gauge,vllm:num_requests_running,requests,1.8741,0.0000,2.0000,0.4209,0.0000,1.0000,2.0000,2.0000,2.0000,2.0000,2.0000,2.0000,2.0000,0,state-spaces/mamba-2.8b-hf,,,Number of requests in model execution batches.
+127.0.0.1:8000,gauge,vllm:num_requests_waiting,requests,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0,state-spaces/mamba-2.8b-hf,,,Number of requests waiting to be processed.
+127.0.0.1:8000,gauge,vllm:engine_sleep_state,,1.0000,1.0000,1.0000,0.0000,1.0000,1.0000,1.0000,1.0000,1.0000,1.0000,1.0000,1.0000,1.0000,0,state-spaces/mamba-2.8b-hf,,awake,Engine sleep state; awake = 0 means engine is sleeping; awake = 1 means engine is awake; weights_offloaded = 1 means sleep level 1; discard_all = 1 means sleep level 2.
+127.0.0.1:8000,gauge,vllm:engine_sleep_state,,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0,state-spaces/mamba-2.8b-hf,,discard_all,Engine sleep state; awake = 0 means engine is sleeping; awake = 1 means engine is awake; weights_offloaded = 1 means sleep level 1; discard_all = 1 means sleep level 2.
+127.0.0.1:8000,gauge,vllm:engine_sleep_state,,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0,state-spaces/mamba-2.8b-hf,,weights_offloaded,Engine sleep state; awake = 0 means engine is sleeping; awake = 1 means engine is awake; weights_offloaded = 1 means sleep level 1; discard_all = 1 means sleep level 2.
+127.0.0.1:8000,gauge,vllm:num_requests_waiting_by_reason,requests,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0,state-spaces/mamba-2.8b-hf,capacity,,"Number of waiting requests by reason. Reason labels: 'capacity' = waiting for scheduling capacity; 'deferred' = deferred by transient constraints (LoRA budget, KV transfer, blocked status). Sum of all reasons equals vllm:num_requests_waiting."
+127.0.0.1:8000,gauge,vllm:num_requests_waiting_by_reason,requests,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0,state-spaces/mamba-2.8b-hf,deferred,,"Number of waiting requests by reason. Reason labels: 'capacity' = waiting for scheduling capacity; 'deferred' = deferred by transient constraints (LoRA budget, KV transfer, blocked status). Sum of all reasons equals vllm:num_requests_waiting."
+
+Endpoint,Type,Metric,Unit,total,rate,rate_avg,rate_min,rate_max,rate_std,engine,finished_reason,model_name,source,generation,handler,method,status,Description
+127.0.0.1:8000,counter,process_cpu_seconds,seconds,59.0700,0.1122,,,,,,,,,,,,,Total user and system CPU time spent in seconds.
+127.0.0.1:8000,counter,http_requests,requests,960.0000,1.8234,,,,,,,,,,/v1/completions,POST,2xx,"Total number of requests by method, status and handler."
+127.0.0.1:8000,counter,http_requests,requests,0.0000,0.0000,,,,,,,,,,/v1/models,GET,2xx,"Total number of requests by method, status and handler."
+127.0.0.1:8000,counter,python_gc_collections,,7.0000,0.0133,,,,,,,,,0,,,,Number of times this generation was collected
+127.0.0.1:8000,counter,python_gc_collections,,1.0000,0.0019,,,,,,,,,1,,,,Number of times this generation was collected
+127.0.0.1:8000,counter,python_gc_collections,,0.0000,0.0000,,,,,,,,,2,,,,Number of times this generation was collected
+127.0.0.1:8000,counter,python_gc_objects_collected,,0.0000,0.0000,,,,,,,,,0,,,,Objects collected during gc
+127.0.0.1:8000,counter,python_gc_objects_collected,,0.0000,0.0000,,,,,,,,,1,,,,Objects collected during gc
+127.0.0.1:8000,counter,python_gc_objects_collected,,0.0000,0.0000,,,,,,,,,2,,,,Objects collected during gc
+127.0.0.1:8000,counter,python_gc_objects_uncollectable,,0.0000,0.0000,,,,,,,,,0,,,,Uncollectable objects found during GC
+127.0.0.1:8000,counter,python_gc_objects_uncollectable,,0.0000,0.0000,,,,,,,,,1,,,,Uncollectable objects found during GC
+127.0.0.1:8000,counter,python_gc_objects_uncollectable,,0.0000,0.0000,,,,,,,,,2,,,,Uncollectable objects found during GC
+127.0.0.1:8000,counter,vllm:estimated_flops_per_gpu,,0.0000,0.0000,,,,,0,,state-spaces/mamba-2.8b-hf,,,,,,Estimated number of floating point operations per GPU (for Model Flops Utilization calculations).
+127.0.0.1:8000,counter,vllm:estimated_read_bytes_per_gpu,,0.0000,0.0000,,,,,0,,state-spaces/mamba-2.8b-hf,,,,,,Estimated number of bytes read from memory per GPU (for Model Flops Utilization calculations).
+127.0.0.1:8000,counter,vllm:estimated_write_bytes_per_gpu,,0.0000,0.0000,,,,,0,,state-spaces/mamba-2.8b-hf,,,,,,Estimated number of bytes written to memory per GPU (for Model Flops Utilization calculations).
+127.0.0.1:8000,counter,vllm:external_prefix_cache_hits,,0.0000,0.0000,,,,,0,,state-spaces/mamba-2.8b-hf,,,,,,"External prefix cache hits from KV connector cross-instance cache sharing, in terms of number of cached tokens."
+127.0.0.1:8000,counter,vllm:external_prefix_cache_queries,,0.0000,0.0000,,,,,0,,state-spaces/mamba-2.8b-hf,,,,,,"External prefix cache queries from KV connector cross-instance cache sharing, in terms of number of queried tokens."
+127.0.0.1:8000,counter,vllm:generation_tokens,tokens,122880.0000,233.3992,,,,,0,,state-spaces/mamba-2.8b-hf,,,,,,Number of generation tokens processed.
+127.0.0.1:8000,counter,vllm:mm_cache_hits,,0.0000,0.0000,,,,,0,,state-spaces/mamba-2.8b-hf,,,,,,"Multi-modal cache hits, in terms of number of cached items."
+127.0.0.1:8000,counter,vllm:mm_cache_queries,,0.0000,0.0000,,,,,0,,state-spaces/mamba-2.8b-hf,,,,,,"Multi-modal cache queries, in terms of number of queried items."
+127.0.0.1:8000,counter,vllm:num_preemptions,,0.0000,0.0000,,,,,0,,state-spaces/mamba-2.8b-hf,,,,,,Cumulative number of preemption from the engine.
+127.0.0.1:8000,counter,vllm:prefix_cache_hits,,0.0000,0.0000,,,,,0,,state-spaces/mamba-2.8b-hf,,,,,,"Prefix cache hits, in terms of number of cached tokens."
+127.0.0.1:8000,counter,vllm:prefix_cache_queries,,0.0000,0.0000,,,,,0,,state-spaces/mamba-2.8b-hf,,,,,,"Prefix cache queries, in terms of number of queried tokens."
+127.0.0.1:8000,counter,vllm:prompt_tokens,tokens,256212.0000,486.6511,,,,,0,,state-spaces/mamba-2.8b-hf,,,,,,Number of prefill tokens processed.
+127.0.0.1:8000,counter,vllm:prompt_tokens_cached,,0.0000,0.0000,,,,,0,,state-spaces/mamba-2.8b-hf,,,,,,Number of cached prompt tokens (local + external).
+127.0.0.1:8000,counter,vllm:prompt_tokens_by_source,,0.0000,0.0000,,,,,0,,state-spaces/mamba-2.8b-hf,external_kv_transfer,,,,,Number of prompt tokens by source.
+127.0.0.1:8000,counter,vllm:prompt_tokens_by_source,,0.0000,0.0000,,,,,0,,state-spaces/mamba-2.8b-hf,local_cache_hit,,,,,Number of prompt tokens by source.
+127.0.0.1:8000,counter,vllm:prompt_tokens_by_source,,256212.0000,486.6511,,,,,0,,state-spaces/mamba-2.8b-hf,local_compute,,,,,Number of prompt tokens by source.
+127.0.0.1:8000,counter,vllm:request_success,requests,0.0000,0.0000,,,,,0,abort,state-spaces/mamba-2.8b-hf,,,,,,Count of successfully processed requests.
+127.0.0.1:8000,counter,vllm:request_success,requests,0.0000,0.0000,,,,,0,error,state-spaces/mamba-2.8b-hf,,,,,,Count of successfully processed requests.
+127.0.0.1:8000,counter,vllm:request_success,requests,960.0000,1.8234,,,,,0,length,state-spaces/mamba-2.8b-hf,,,,,,Count of successfully processed requests.
+127.0.0.1:8000,counter,vllm:request_success,requests,0.0000,0.0000,,,,,0,repetition,state-spaces/mamba-2.8b-hf,,,,,,Count of successfully processed requests.
+127.0.0.1:8000,counter,vllm:request_success,requests,0.0000,0.0000,,,,,0,stop,state-spaces/mamba-2.8b-hf,,,,,,Count of successfully processed requests.
+
+Endpoint,Type,Metric,Unit,count,count_rate,sum,sum_rate,avg,p1_estimate,p5_estimate,p10_estimate,p25_estimate,p50_estimate,p75_estimate,p90_estimate,p95_estimate,p99_estimate,engine,model_name,handler,method,Description,buckets
+127.0.0.1:8000,histogram,http_request_duration_highr_seconds,seconds,960,1.8234,1043.7975,1.9826,1.0873,1.0327,1.0372,1.0428,1.0596,1.0877,1.1157,1.1325,1.1381,1.1426,,,,,Latency with many buckets but no API specific labels. Made for more accurate percentile calculations.,0.01=0;0.025=0;0.05=0;0.075=0;0.1=0;0.25=0;0.5=0;0.75=0;1.0=6;1.5=960;2.0=960;2.5=960;3.0=960;3.5=960;4.0=960;4.5=960;5.0=960;7.5=960;10.0=960;30.0=960;60.0=960;+Inf=960
+127.0.0.1:8000,histogram,http_request_duration_seconds,seconds,960,1.8234,1043.7975,1.9826,1.0873,1.0007,1.0077,1.0166,1.0432,1.0875,1.1318,1.1583,1.1672,1.1743,,,/v1/completions,POST,Latency with only few buckets by handler. Made to be only used if aggregation by handler is important.,0.1=0;0.5=0;1.0=6;+Inf=960
+127.0.0.1:8000,histogram,http_request_duration_seconds,seconds,0,,,,,,,,,,,,,,,,/v1/models,GET,Latency with only few buckets by handler. Made to be only used if aggregation by handler is important.,0.1=0;0.5=0;1.0=0;+Inf=0
+127.0.0.1:8000,histogram,vllm:e2e_request_latency_seconds,seconds,960,1.8234,1042.4456,1.9800,1.0859,1.0316,1.0361,1.0417,1.0584,1.0863,1.1141,1.1309,1.1364,1.1409,0,state-spaces/mamba-2.8b-hf,,,Histogram of e2e request latency in seconds.,0.3=0;0.5=0;0.8=0;1.0=6;1.5=960;2.0=960;2.5=960;5.0=960;10.0=960;15.0=960;20.0=960;30.0=960;40.0=960;50.0=960;60.0=960;120.0=960;240.0=960;480.0=960;960.0=960;1920.0=960;7680.0=960;+Inf=960
+127.0.0.1:8000,histogram,vllm:inter_token_latency_seconds,seconds,121920,231.5758,908.1403,1.7249,0.0074,0.0070,0.0070,0.0070,0.0070,0.0070,0.0070,0.0070,0.0070,0.0070,0,state-spaces/mamba-2.8b-hf,,,Histogram of inter-token latency in seconds.,0.01=121258;0.025=121443;0.05=121444;0.075=121444;0.1=121492;0.15=121919;0.2=121920;0.3=121920;0.4=121920;0.5=121920;0.75=121920;1.0=121920;2.5=121920;5.0=121920;7.5=121920;10.0=121920;20.0=121920;40.0=121920;80.0=121920;+Inf=121920
+127.0.0.1:8000,histogram,vllm:iteration_tokens_total,tokens,62390,118.5040,379092.0000,720.0503,6.0762,0.2342,1.0000,1.0000,1.8199,3.6393,5.4587,5.5904,5.5904,32.0000,0,state-spaces/mamba-2.8b-hf,,,Histogram of number of tokens per engine_step.,1.0=1424;8.0=61434;16.0=61592;32.0=61702;64.0=61936;128.0=62045;256.0=62071;512.0=62119;1024.0=62353;2048.0=62390;4096.0=62390;8192.0=62390;16384.0=62390;+Inf=62390
+127.0.0.1:8000,histogram,vllm:request_decode_time_seconds,seconds,960,1.8234,908.1403,1.7249,0.9460,0.8454,0.8552,0.8675,0.9043,0.9656,1.0000,1.0000,1.0000,1.0000,0,state-spaces/mamba-2.8b-hf,,,Histogram of time spent in DECODE phase for request.,0.3=0;0.5=0;0.8=0;1.0=547;1.5=960;2.0=960;2.5=960;5.0=960;10.0=960;15.0=960;20.0=960;30.0=960;40.0=960;50.0=960;60.0=960;120.0=960;240.0=960;480.0=960;960.0=960;1920.0=960;7680.0=960;+Inf=960
+127.0.0.1:8000,histogram,vllm:request_generation_tokens,tokens,960,1.8234,122880.0000,233.3992,128.0000,100.0000,100.0000,100.0000,100.6060,125.5800,150.5540,165.5383,170.5331,174.5290,0,state-spaces/mamba-2.8b-hf,,,Number of generation tokens processed.,1.0=0;2.0=0;5.0=0;10.0=0;20.0=0;50.0=0;100.0=0;200.0=960;500.0=960;1000.0=960;2000.0=960;+Inf=960
+127.0.0.1:8000,histogram,vllm:request_inference_time_seconds,seconds,960,1.8234,1004.3392,1.9076,1.0462,0.9368,0.9907,1.0233,1.0328,1.0486,1.0644,1.0738,1.0770,1.0795,0,state-spaces/mamba-2.8b-hf,,,Histogram of time spent in RUNNING phase for request.,0.3=0;0.5=0;0.8=0;1.0=58;1.5=960;2.0=960;2.5=960;5.0=960;10.0=960;15.0=960;20.0=960;30.0=960;40.0=960;50.0=960;60.0=960;120.0=960;240.0=960;480.0=960;960.0=960;1920.0=960;7680.0=960;+Inf=960
+127.0.0.1:8000,histogram,vllm:request_max_num_generation_tokens,tokens,960,1.8234,122880.0000,233.3992,128.0000,100.0000,100.0000,100.0000,100.6060,125.5800,150.5540,165.5383,170.5331,174.5290,0,state-spaces/mamba-2.8b-hf,,,Histogram of maximum number of requested generation tokens.,1.0=0;2.0=0;5.0=0;10.0=0;20.0=0;50.0=0;100.0=0;200.0=960;500.0=960;1000.0=960;2000.0=960;+Inf=960
+127.0.0.1:8000,histogram,vllm:request_params_max_tokens,tokens,960,1.8234,122880.0000,233.3992,128.0000,100.0000,100.0000,100.0000,100.6060,125.5800,150.5540,165.5383,170.5331,174.5290,0,state-spaces/mamba-2.8b-hf,,,Histogram of the max_tokens request parameter.,1.0=0;2.0=0;5.0=0;10.0=0;20.0=0;50.0=0;100.0=0;200.0=960;500.0=960;1000.0=960;2000.0=960;+Inf=960
+127.0.0.1:8000,histogram,vllm:request_params_n,,960,1.8234,960.0000,1.8234,1.0000,0.4105,0.4505,0.5004,0.6503,0.9000,1.0000,1.0000,1.0000,1.0000,0,state-spaces/mamba-2.8b-hf,,,Histogram of the n request parameter.,1.0=960;2.0=960;5.0=960;10.0=960;20.0=960;+Inf=960
+127.0.0.1:8000,histogram,vllm:request_prefill_kv_computed_tokens,tokens,960,1.8234,256212.0000,486.6511,266.8875,8.6396,9.8230,11.6661,26.5034,59.4509,598.9091,742.8577,790.8406,1339.9326,0,state-spaces/mamba-2.8b-hf,,,Histogram of new KV tokens computed during prefill (excluding cached tokens).,1.0=0;2.0=0;5.0=0;10.0=56;20.0=186;50.0=436;100.0=602;200.0=628;500.0=686;1000.0=922;2000.0=960;+Inf=960
+127.0.0.1:8000,histogram,vllm:request_prefill_time_seconds,seconds,960,1.8234,96.1990,0.1827,0.1002,0.0316,0.0330,0.0347,0.0523,0.0981,0.1440,0.1715,0.1806,0.1880,0,state-spaces/mamba-2.8b-hf,,,Histogram of time spent in PREFILL phase for request.,0.3=960;0.5=960;0.8=960;1.0=960;1.5=960;2.0=960;2.5=960;5.0=960;10.0=960;15.0=960;20.0=960;30.0=960;40.0=960;50.0=960;60.0=960;120.0=960;240.0=960;480.0=960;960.0=960;1920.0=960;7680.0=960;+Inf=960
+127.0.0.1:8000,histogram,vllm:request_prompt_tokens,tokens,960,1.8234,256212.0000,486.6511,266.8875,8.6395,9.8229,11.6659,26.4796,59.5561,600.4133,741.7798,788.9020,1339.9181,0,state-spaces/mamba-2.8b-hf,,,Number of prefill tokens processed.,1.0=0;2.0=0;5.0=0;10.0=56;20.0=186;50.0=436;100.0=602;200.0=628;500.0=686;1000.0=922;2000.0=960;+Inf=960
+127.0.0.1:8000,histogram,vllm:request_queue_time_seconds,seconds,960,1.8234,0.0089,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0,state-spaces/mamba-2.8b-hf,,,Histogram of time spent in WAITING phase for request.,0.3=960;0.5=960;0.8=960;1.0=960;1.5=960;2.0=960;2.5=960;5.0=960;10.0=960;15.0=960;20.0=960;30.0=960;40.0=960;50.0=960;60.0=960;120.0=960;240.0=960;480.0=960;960.0=960;1920.0=960;7680.0=960;+Inf=960
+127.0.0.1:8000,histogram,vllm:request_time_per_output_token_seconds,seconds,960,1.8234,7.1507,0.0136,0.0074,0.0050,0.0052,0.0055,0.0063,0.0076,0.0089,0.0090,0.0090,0.0090,0,state-spaces/mamba-2.8b-hf,,,Histogram of time_per_output_token_seconds per request.,0.01=960;0.025=960;0.05=960;0.075=960;0.1=960;0.15=960;0.2=960;0.3=960;0.4=960;0.5=960;0.75=960;1.0=960;2.5=960;5.0=960;7.5=960;10.0=960;20.0=960;40.0=960;80.0=960;+Inf=960
+127.0.0.1:8000,histogram,vllm:time_to_first_token_seconds,seconds,960,1.8234,134.3034,0.2551,0.1399,0.0630,0.0673,0.0726,0.0798,0.1458,0.1976,0.2287,0.2391,0.2535,0,state-spaces/mamba-2.8b-hf,,,Histogram of time to first token in seconds.,0.001=0;0.005=0;0.01=0;0.02=0;0.04=0;0.06=3;0.08=256;0.1=461;0.25=948;0.5=960;0.75=960;1.0=960;2.5=960;5.0=960;7.5=960;10.0=960;20.0=960;40.0=960;80.0=960;160.0=960;640.0=960;2560.0=960;+Inf=960
+
+Endpoint,Metric,Key,Value,Description
+127.0.0.1:8000,python_info,implementation,CPython,Python platform information
+127.0.0.1:8000,python_info,major,3,Python platform information
+127.0.0.1:8000,python_info,minor,12,Python platform information
+127.0.0.1:8000,python_info,patchlevel,16,Python platform information
+127.0.0.1:8000,python_info,version,3.12.16,Python platform information
+127.0.0.1:8000,vllm:cache_config_info,_block_size_resolved,True,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,block_size,4096,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,cache_dtype,auto,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,calculate_kv_scales,False,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,enable_prefix_caching,False,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,engine,0,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,gpu_memory_utilization,0.9,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,is_attention_free,True,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,kv_cache_dtype_skip_layers,[],Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,kv_cache_max_concurrency,4477.0,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,kv_cache_memory_bytes,None,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,kv_cache_size_tokens,18337792,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,kv_offloading_backend,native,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,kv_offloading_size,None,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,kv_sharing_fast_prefill,False,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,mamba_block_size,4096,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,mamba_cache_dtype,auto,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,mamba_cache_mode,none,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,mamba_page_size_padded,None,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,mamba_ssm_cache_dtype,auto,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,num_cpu_blocks,None,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,num_gpu_blocks,4477,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,num_gpu_blocks_override,None,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,prefix_caching_hash_algo,sha256,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,prefix_match_unit,None,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,skip_page_size_padded,None,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,sliding_window,None,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,user_specified_block_size,False,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,user_specified_mamba_block_size,False,Information of the LLMEngine CacheConfig
