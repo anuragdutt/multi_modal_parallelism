@@ -16,6 +16,11 @@ python -m profiling.cache_slots --model state-spaces/mamba-2.8b-hf --layout tp4 
 python -m profiling.analyze --run-tag spec_bench_v100
 ```
 
+`python -m profiling.run_campaign` sequences all of the above (remaining sweeps in the order Mamba, Nemotron, Qwen3.5,
+Jamba, then the probes, then the analysis) and waits for an already running sweep first; `--dry-run` prints the plan.
+An optional control arm `tp4-nccl` (TP-4 with `--disable-custom-all-reduce`) exists for separating the collective
+backend from the placement effect; it is not part of the default layouts.
+
 Reruns only fill missing levels (`results/sweeps/<tag>/<model>/<layout>/part_*/concurrency_<c>/`). A smoke test
 of the tooling: `python -m profiling.sweep --model state-spaces/mamba-2.8b-hf --layouts tp4 --levels 1 2 --requests 8 --run-tag smoke`.
 
