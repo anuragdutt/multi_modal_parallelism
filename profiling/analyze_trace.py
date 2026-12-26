@@ -259,6 +259,45 @@ class Trace:
         agg["us_per_step"] = agg["us"] / agg["rank"].map(n_steps)
         return agg.sort_values("us_per_step", ascending=False)
 
+    def layer_segments(self, boundary_regex: str = r"fused_add_rms_norm|rms_norm_kernel") -> pd.DataFrame:
+        """Split every decode step into layer segments at the pre-mixer norm kernel and summarise them per
+        rank and segment parity. With role rotation, even and odd segments of a rank are the two roles, so the
+        table shows how long the SSM-role layer and the gate-role layer take, how much of each is spent inside
+        collectives (waiting for the peer included) and how many kernels each launches."""
+        ops = self.decode_ops()
+        rows = []
+        pattern = re.compile(boundary_regex)
+        for (rank, step), grp in ops.groupby(["rank", "step"]):
+            grp = grp.sort_values("start").reset_index(drop=True)
+            marks = [i for i, name in enumerate(grp["short"]) if pattern.search(str(name))]
+            if len(marks) < 4:
+                continue
+            bounds = marks + [len(grp)]
+            for seg_idx, (a, b) in enumerate(zip(bounds[:-1], bounds[1:])):
+                seg = grp.iloc[a:b]
+                if seg.empty:
+                    continue
+                span = (seg["end"].max() - seg["start"].min()) / 1e3
+                rows.append({"rank": int(rank), "step": int(step), "segment": seg_idx, "parity": seg_idx % 2,
+                             "span_us": span, "busy_us": float(seg["dur_us"].sum()),
+                             "collective_us": float(seg.loc[seg["cls"] == "collective", "dur_us"].sum()),
+                             "n_collectives": int((seg["cls"] == "collective").sum()), "n_ops": int(len(seg)),
+                             "gemm_us": float(seg.loc[seg["cls"] == "gemm", "dur_us"].sum()),
+                             "ssm_conv_us": float(seg.loc[seg["cls"].isin(["ssm", "conv"]), "dur_us"].sum())})
+        if not rows:
+            return pd.DataFrame()
+        df = pd.DataFrame(rows)
+        # the last segment holds the final norm + lm_head + sampler; keep the regular layers only
+        last = df.groupby(["rank", "step"])["segment"].transform("max")
+        df = df[df["segment"] < last]
+        agg = df.groupby(["rank", "parity"]).agg(segments_per_step=("segment", lambda s: len(s) / df["step"].nunique()),
+                                                 span_us=("span_us", "mean"), busy_us=("busy_us", "mean"),
+                                                 collective_us=("collective_us", "mean"), n_collectives=("n_collectives", "mean"),
+                                                 n_ops=("n_ops", "mean"), gemm_us=("gemm_us", "mean"),
+                                                 ssm_conv_us=("ssm_conv_us", "mean")).reset_index()
+        agg["non_collective_us"] = agg["busy_us"] - agg["collective_us"]
+        return agg
+
     def module_table(self) -> pd.DataFrame:
         ops = self.decode_ops()
         if ops.empty or ops["module"].isna().all():
@@ -336,7 +375,7 @@ def main(argv=None) -> int:
     for short, items in by_model.items():
         out = TRACES_ROOT / args.run_tag / short / "analysis"
         out.mkdir(parents=True, exist_ok=True)
-        steps_all, kern_all, cls_all, fus_all, mod_all, summary = [], [], [], [], [], []
+        steps_all, kern_all, cls_all, fus_all, mod_all, seg_all, summary = [], [], [], [], [], [], []
         report = [f"# Decode kernel traces: {items[0][0]['model']} ({args.run_tag})", "",
                   "Per rank, decode steps of the profiled iteration (first "
                   f"{WARM_DECODE_STEPS} skipped). `busy` = union of kernel/memcpy/memset time per step, "
@@ -359,6 +398,9 @@ def main(argv=None) -> int:
             mod = tr.module_table()
             if not mod.empty:
                 mod_all.append(mod.assign(layout=meta["layout"], batch=meta["batch_size"], mode=meta["mode"]))
+            seg = tr.layer_segments()
+            if not seg.empty:
+                seg_all.append(seg.assign(layout=meta["layout"], batch=meta["batch_size"], mode=meta["mode"]))
             dec = st[st["phase"] == "decode"]
             dec = dec[dec["step"] >= dec["step"].min() + WARM_DECODE_STEPS] if len(dec) else dec
             per_rank = dec.groupby("rank").agg(steps=("step", "nunique"), busy_us=("busy_us", "mean"), span_us=("span_us", "mean"),
@@ -386,6 +428,11 @@ def main(argv=None) -> int:
             k0 = kern[kern["rank"] == show[0]].head(args.top) if len(kern) else kern
             report += [f"### top {args.top} kernels, rank {show[0]}, per decode step", "",
                        md_table(k0, ["short", "cls", "launches_per_step", "us_per_step", "mean_us", "share"], {"share": 3}), ""]
+            if not seg.empty:
+                s0 = seg[seg["rank"].isin(show)].sort_values(["rank", "parity"])
+                report += ["### layer segments (split at the pre-mixer norm), mean per layer; parity 0/1 = alternating roles under rotation", "",
+                           md_table(s0, ["rank", "parity", "segments_per_step", "span_us", "busy_us", "non_collective_us", "collective_us", "n_collectives", "n_ops", "gemm_us", "ssm_conv_us"],
+                                    {"segments_per_step": 0, "n_collectives": 1, "n_ops": 0}), ""]
             f0 = fus[fus["rank"] == show[0]].head(12) if len(fus) else fus
             if len(f0):
                 report += ["### fusion candidates (runs of small memory-bound ops), rank " + str(show[0]), "",
@@ -422,6 +469,8 @@ def main(argv=None) -> int:
         pd.concat(fus_all).to_csv(out / "fusion_candidates.csv", index=False)
         if mod_all:
             pd.concat(mod_all).to_csv(out / "modules.csv", index=False)
+        if seg_all:
+            pd.concat(seg_all).to_csv(out / "layer_segments.csv", index=False)
         (out / "summary.json").write_text(json.dumps(summary, indent=2, default=float))
         print(f"{short}: {len(items)} traces -> {out}")
     return 0
