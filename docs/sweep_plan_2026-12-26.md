@@ -253,5 +253,9 @@ all-reduce. "before" = section 9 (PyNCCL for the split's collectives). Full cell
 - Rotated vs fixed roles: the rotated split is 2-5 % ahead up to c = 32 and equal within noise above; its
   cache capacity is 36,864,000 tokens against 18,337,792 for fixed roles and
   37,318,656 for TP-4 (server records; per-rank slots in `cache_slots.json` of each layout).
+  Per rank (eager probe, `cache_slots.json`): TP-4 holds all 64 Mamba states at quarter width, 0.046 MiB per
+  sequence and layer, 9,293 sequence slots; the rotated split holds 32 states at half width, 0.093 MiB per
+  sequence and layer, the same 2.97 MiB per sequence and 9,165 slots (0.99x); the fixed split keeps all 64
+  half-width states on its two SSM ranks, 5.94 MiB per sequence, 4,572 slots (0.49x).
 - Where the remaining gap comes from, kernel by kernel, and what recovers it:
   `docs/decode_kernel_study_2026-12-26.md` (sections 3-4).
