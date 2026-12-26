@@ -1,0 +1,3694 @@
+{
+  "schema_version": "1.1",
+  "aiperf_version": "0.14.0",
+  "benchmark_id": "be573b1a89694db483ab3b504b6f6ab5",
+  "summary": {
+    "endpoints_configured": [
+      "http://127.0.0.1:8000/metrics"
+    ],
+    "endpoints_successful": [
+      "http://127.0.0.1:8000/metrics"
+    ],
+    "start_time": "2026-12-26T12:40:16.133084",
+    "end_time": "2026-12-26T12:43:00.850143",
+    "endpoint_info": {
+      "http://127.0.0.1:8000/metrics": {
+        "total_fetches": 530,
+        "first_fetch_ns": 1798288801378592813,
+        "last_fetch_ns": 1798288982866744137,
+        "avg_fetch_latency_ms": 11.891926535849057,
+        "unique_updates": 530,
+        "first_update_ns": 1798288801378592813,
+        "last_update_ns": 1798288982866744137,
+        "duration_seconds": 181.488151324,
+        "avg_update_interval_ms": 343.0777907826087,
+        "median_update_interval_ms": 333.360098
+      }
+    },
+    "phase_time_ranges": {
+      "profiling": {
+        "start_ns": 1798288816133084020,
+        "end_ns": 1798288980850143267
+      },
+      "warmup": {
+        "start_ns": 1798288808428260233,
+        "end_ns": 1798288816091229218
+      }
+    }
+  },
+  "metrics_phase": "profiling",
+  "metrics": {
+    "http_request_duration_highr_seconds": {
+      "type": "histogram",
+      "description": "Latency with many buckets but no API specific labels. Made for more accurate percentile calculations.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "count": 240,
+            "sum": 163.7059143818915,
+            "avg": 0.6821079765912146,
+            "count_rate": 1.4390601648962913,
+            "sum_rate": 0.9815944172704287,
+            "p1_estimate": 0.6162333361590697,
+            "p5_estimate": 0.6218770853574733,
+            "p10_estimate": 0.6289317718554779,
+            "p25_estimate": 0.6500958313494911,
+            "p50_estimate": 0.6853692638395134,
+            "p75_estimate": 0.7206426963295356,
+            "p90_estimate": 0.725961100861275,
+            "p95_estimate": 0.7267918290259461,
+            "p99_estimate": 0.7274564115576829
+          },
+          "buckets": {
+            "0.01": 0,
+            "0.025": 0,
+            "0.05": 0,
+            "0.075": 0,
+            "0.1": 0,
+            "0.25": 0,
+            "0.5": 0,
+            "0.75": 240,
+            "1.0": 240,
+            "1.5": 240,
+            "2.0": 240,
+            "2.5": 240,
+            "3.0": 240,
+            "3.5": 240,
+            "4.0": 240,
+            "4.5": 240,
+            "5.0": 240,
+            "7.5": 240,
+            "10.0": 240,
+            "30.0": 240,
+            "60.0": 240,
+            "+Inf": 240
+          }
+        }
+      ]
+    },
+    "http_request_duration_seconds": {
+      "type": "histogram",
+      "description": "Latency with only few buckets by handler. Made to be only used if aggregation by handler is important.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "handler": "/v1/completions",
+            "method": "POST"
+          },
+          "stats": {
+            "count": 240,
+            "sum": 163.7059143818915,
+            "avg": 0.6821079765912146,
+            "count_rate": 1.4390601648962913,
+            "sum_rate": 0.9815944172704287,
+            "p1_estimate": 0.5806085569224764,
+            "p5_estimate": 0.5812731394542132,
+            "p10_estimate": 0.5821038676188843,
+            "p25_estimate": 0.6134104570751715,
+            "p50_estimate": 0.6798036812318605,
+            "p75_estimate": 0.7461969053885495,
+            "p90_estimate": 0.7860328398825628,
+            "p95_estimate": 0.7993114847139005,
+            "p99_estimate": 0.8099344005789708
+          },
+          "buckets": {
+            "0.1": 0,
+            "0.5": 0,
+            "1.0": 240,
+            "+Inf": 240
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "handler": "/v1/models",
+            "method": "GET"
+          },
+          "stats": {
+            "count": 0
+          },
+          "buckets": {
+            "0.1": 0,
+            "0.5": 0,
+            "1.0": 0,
+            "+Inf": 0
+          }
+        }
+      ]
+    },
+    "http_requests": {
+      "type": "counter",
+      "description": "Total number of requests by method, status and handler.",
+      "unit": "requests",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "handler": "/v1/completions",
+            "method": "POST",
+            "status": "2xx"
+          },
+          "stats": {
+            "total": 240.0,
+            "rate": 1.4390601648962913
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "handler": "/v1/models",
+            "method": "GET",
+            "status": "2xx"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "process_cpu_seconds": {
+      "type": "counter",
+      "description": "Total user and system CPU time spent in seconds.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "total": 21.359999999999996,
+            "rate": 0.1280763546757699
+          }
+        }
+      ]
+    },
+    "process_max_fds": {
+      "type": "gauge",
+      "description": "Maximum number of open file descriptors.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "avg": 65535.0,
+            "min": 65535.0,
+            "max": 65535.0,
+            "std": 0.0,
+            "p1": 65535.0,
+            "p5": 65535.0,
+            "p10": 65535.0,
+            "p25": 65535.0,
+            "p50": 65535.0,
+            "p75": 65535.0,
+            "p90": 65535.0,
+            "p95": 65535.0,
+            "p99": 65535.0
+          }
+        }
+      ]
+    },
+    "process_open_fds": {
+      "type": "gauge",
+      "description": "Number of open file descriptors.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "avg": 55.0,
+            "min": 55.0,
+            "max": 55.0,
+            "std": 0.0,
+            "p1": 55.0,
+            "p5": 55.0,
+            "p10": 55.0,
+            "p25": 55.0,
+            "p50": 55.0,
+            "p75": 55.0,
+            "p90": 55.0,
+            "p95": 55.0,
+            "p99": 55.0
+          }
+        }
+      ]
+    },
+    "process_resident_memory_bytes": {
+      "type": "gauge",
+      "description": "Resident memory size in bytes.",
+      "unit": "bytes",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "avg": 1055986103.7296222,
+            "min": 1053995008.0,
+            "max": 1058713600.0,
+            "std": 1345928.6937093085,
+            "p1": 1053995008.0,
+            "p5": 1053995008.0,
+            "p10": 1054584832.0,
+            "p25": 1055174656.0,
+            "p50": 1055764480.0,
+            "p75": 1056944128.0,
+            "p90": 1058123776.0,
+            "p95": 1058713600.0,
+            "p99": 1058713600.0
+          }
+        }
+      ]
+    },
+    "process_start_time_seconds": {
+      "type": "gauge",
+      "description": "Start time of the process since unix epoch in seconds.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "avg": 1798288705.5099995,
+            "min": 1798288705.51,
+            "max": 1798288705.51,
+            "std": 4.773118593243675e-7,
+            "p1": 1798288705.51,
+            "p5": 1798288705.51,
+            "p10": 1798288705.51,
+            "p25": 1798288705.51,
+            "p50": 1798288705.51,
+            "p75": 1798288705.51,
+            "p90": 1798288705.51,
+            "p95": 1798288705.51,
+            "p99": 1798288705.51
+          }
+        }
+      ]
+    },
+    "process_virtual_memory_bytes": {
+      "type": "gauge",
+      "description": "Virtual memory size in bytes.",
+      "unit": "bytes",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "avg": 7097278464.0,
+            "min": 7097278464.0,
+            "max": 7097278464.0,
+            "std": 0.0,
+            "p1": 7097278464.0,
+            "p5": 7097278464.0,
+            "p10": 7097278464.0,
+            "p25": 7097278464.0,
+            "p50": 7097278464.0,
+            "p75": 7097278464.0,
+            "p90": 7097278464.0,
+            "p95": 7097278464.0,
+            "p99": 7097278464.0
+          }
+        }
+      ]
+    },
+    "python_gc_collections": {
+      "type": "counter",
+      "description": "Number of times this generation was collected",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "0"
+          },
+          "stats": {
+            "total": 8.0,
+            "rate": 0.04796867216320971
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "1"
+          },
+          "stats": {
+            "total": 1.0,
+            "rate": 0.005996084020401213
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "2"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "python_gc_objects_collected": {
+      "type": "counter",
+      "description": "Objects collected during gc",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "0"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "1"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "2"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "python_gc_objects_uncollectable": {
+      "type": "counter",
+      "description": "Uncollectable objects found during GC",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "0"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "1"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "2"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "python_info": {
+      "type": "gauge",
+      "description": "Python platform information",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "implementation": "CPython",
+            "major": "3",
+            "minor": "12",
+            "patchlevel": "16",
+            "version": "3.12.16"
+          },
+          "stats": {
+            "avg": 1.0,
+            "min": 1.0,
+            "max": 1.0,
+            "std": 0.0,
+            "p1": 1.0,
+            "p5": 1.0,
+            "p10": 1.0,
+            "p25": 1.0,
+            "p50": 1.0,
+            "p75": 1.0,
+            "p90": 1.0,
+            "p95": 1.0,
+            "p99": 1.0
+          }
+        }
+      ]
+    },
+    "vllm:cache_config_info": {
+      "type": "gauge",
+      "description": "Information of the LLMEngine CacheConfig",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "_block_size_resolved": "True",
+            "block_size": "4096",
+            "cache_dtype": "auto",
+            "calculate_kv_scales": "False",
+            "enable_prefix_caching": "False",
+            "engine": "0",
+            "gpu_memory_utilization": "0.9",
+            "is_attention_free": "True",
+            "kv_cache_dtype_skip_layers": "[]",
+            "kv_cache_max_concurrency": "9111.0",
+            "kv_cache_memory_bytes": "None",
+            "kv_cache_size_tokens": "37318656",
+            "kv_offloading_backend": "native",
+            "kv_offloading_size": "None",
+            "kv_sharing_fast_prefill": "False",
+            "mamba_block_size": "4096",
+            "mamba_cache_dtype": "auto",
+            "mamba_cache_mode": "none",
+            "mamba_page_size_padded": "None",
+            "mamba_ssm_cache_dtype": "auto",
+            "num_cpu_blocks": "None",
+            "num_gpu_blocks": "9111",
+            "num_gpu_blocks_override": "None",
+            "prefix_caching_hash_algo": "sha256",
+            "prefix_match_unit": "None",
+            "skip_page_size_padded": "None",
+            "sliding_window": "None",
+            "user_specified_block_size": "False",
+            "user_specified_mamba_block_size": "False"
+          },
+          "stats": {
+            "avg": 1.0,
+            "min": 1.0,
+            "max": 1.0,
+            "std": 0.0,
+            "p1": 1.0,
+            "p5": 1.0,
+            "p10": 1.0,
+            "p25": 1.0,
+            "p50": 1.0,
+            "p75": 1.0,
+            "p90": 1.0,
+            "p95": 1.0,
+            "p99": 1.0
+          }
+        }
+      ]
+    },
+    "vllm:e2e_request_latency_seconds": {
+      "type": "histogram",
+      "description": "Histogram of e2e request latency in seconds.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 240,
+            "sum": 163.41535711288452,
+            "avg": 0.6808973213036855,
+            "count_rate": 1.4390601648962913,
+            "sum_rate": 0.9798522114727246,
+            "p1_estimate": 0.6004154738522255,
+            "p5_estimate": 0.6070503539218333,
+            "p10_estimate": 0.6153439540088427,
+            "p25_estimate": 0.6402247542698714,
+            "p50_estimate": 0.6816927547049192,
+            "p75_estimate": 0.7231607551399669,
+            "p90_estimate": 0.7478428947491529,
+            "p95_estimate": 0.7486677448361625,
+            "p99_estimate": 0.7493276249057701
+          },
+          "buckets": {
+            "0.3": 0,
+            "0.5": 0,
+            "0.8": 240,
+            "1.0": 240,
+            "1.5": 240,
+            "2.0": 240,
+            "2.5": 240,
+            "5.0": 240,
+            "10.0": 240,
+            "15.0": 240,
+            "20.0": 240,
+            "30.0": 240,
+            "40.0": 240,
+            "50.0": 240,
+            "60.0": 240,
+            "120.0": 240,
+            "240.0": 240,
+            "480.0": 240,
+            "960.0": 240,
+            "1920.0": 240,
+            "7680.0": 240,
+            "+Inf": 240
+          }
+        }
+      ]
+    },
+    "vllm:engine_sleep_state": {
+      "type": "gauge",
+      "description": "Engine sleep state; awake = 0 means engine is sleeping; awake = 1 means engine is awake; weights_offloaded = 1 means sleep level 1; discard_all = 1 means sleep level 2.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf",
+            "sleep_state": "awake"
+          },
+          "stats": {
+            "avg": 1.0,
+            "min": 1.0,
+            "max": 1.0,
+            "std": 0.0,
+            "p1": 1.0,
+            "p5": 1.0,
+            "p10": 1.0,
+            "p25": 1.0,
+            "p50": 1.0,
+            "p75": 1.0,
+            "p90": 1.0,
+            "p95": 1.0,
+            "p99": 1.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf",
+            "sleep_state": "discard_all"
+          },
+          "stats": {
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.0,
+            "p50": 0.0,
+            "p75": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf",
+            "sleep_state": "weights_offloaded"
+          },
+          "stats": {
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.0,
+            "p50": 0.0,
+            "p75": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:estimated_flops_per_gpu": {
+      "type": "counter",
+      "description": "Estimated number of floating point operations per GPU (for Model Flops Utilization calculations).",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:estimated_read_bytes_per_gpu": {
+      "type": "counter",
+      "description": "Estimated number of bytes read from memory per GPU (for Model Flops Utilization calculations).",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:estimated_write_bytes_per_gpu": {
+      "type": "counter",
+      "description": "Estimated number of bytes written to memory per GPU (for Model Flops Utilization calculations).",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:external_prefix_cache_hits": {
+      "type": "counter",
+      "description": "External prefix cache hits from KV connector cross-instance cache sharing, in terms of number of cached tokens.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:external_prefix_cache_queries": {
+      "type": "counter",
+      "description": "External prefix cache queries from KV connector cross-instance cache sharing, in terms of number of queried tokens.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:generation_tokens": {
+      "type": "counter",
+      "description": "Number of generation tokens processed.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 30720.0,
+            "rate": 184.19970110672529
+          }
+        }
+      ]
+    },
+    "vllm:inter_token_latency_seconds": {
+      "type": "histogram",
+      "description": "Histogram of inter-token latency in seconds.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 30480,
+            "sum": 144.5214262958616,
+            "avg": 0.004741516610756614,
+            "count_rate": 182.760640941829,
+            "sum_rate": 0.8665626148182075,
+            "p1_estimate": 0.00474145897570439,
+            "p5_estimate": 0.00474145897570439,
+            "p10_estimate": 0.00474145897570439,
+            "p25_estimate": 0.00474145897570439,
+            "p50_estimate": 0.00474145897570439,
+            "p75_estimate": 0.00474145897570439,
+            "p90_estimate": 0.00474145897570439,
+            "p95_estimate": 0.00474145897570439,
+            "p99_estimate": 0.00474145897570439
+          },
+          "buckets": {
+            "0.01": 30478,
+            "0.025": 30480,
+            "0.05": 30480,
+            "0.075": 30480,
+            "0.1": 30480,
+            "0.15": 30480,
+            "0.2": 30480,
+            "0.3": 30480,
+            "0.4": 30480,
+            "0.5": 30480,
+            "0.75": 30480,
+            "1.0": 30480,
+            "2.5": 30480,
+            "5.0": 30480,
+            "7.5": 30480,
+            "10.0": 30480,
+            "20.0": 30480,
+            "40.0": 30480,
+            "80.0": 30480,
+            "+Inf": 30480
+          }
+        }
+      ]
+    },
+    "vllm:iteration_tokens_total": {
+      "type": "histogram",
+      "description": "Histogram of number of tokens per engine_step.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 30720,
+            "sum": 98269.0,
+            "avg": 3.198860677083333,
+            "count_rate": 184.19970110672529,
+            "sum_rate": 589.2291806008068,
+            "p1_estimate": 0.05227459204980213,
+            "p5_estimate": 0.09258824034376538,
+            "p10_estimate": 0.14298030071121945,
+            "p25_estimate": 0.29415648181358167,
+            "p50_estimate": 0.546116783650852,
+            "p75_estimate": 0.7980770854881224,
+            "p90_estimate": 0.9492532665904847,
+            "p95_estimate": 0.9996453269579386,
+            "p99_estimate": 1.0
+          },
+          "buckets": {
+            "1.0": 30480,
+            "8.0": 30480,
+            "16.0": 30492,
+            "32.0": 30537,
+            "64.0": 30600,
+            "128.0": 30627,
+            "256.0": 30640,
+            "512.0": 30664,
+            "1024.0": 30702,
+            "2048.0": 30720,
+            "4096.0": 30720,
+            "8192.0": 30720,
+            "16384.0": 30720,
+            "+Inf": 30720
+          }
+        }
+      ]
+    },
+    "vllm:kv_cache_usage_perc": {
+      "type": "gauge",
+      "description": "KV-cache usage. 1 means 100 percent usage.",
+      "unit": "ratio",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "avg": 0.00009449341273985224,
+            "min": 0.0,
+            "max": 0.00010976948408347731,
+            "std": 0.00003803108713734462,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.00010976948408347731,
+            "p50": 0.00010976948408347731,
+            "p75": 0.00010976948408347731,
+            "p90": 0.00010976948408347731,
+            "p95": 0.00010976948408347731,
+            "p99": 0.00010976948408347731
+          }
+        }
+      ]
+    },
+    "vllm:mm_cache_hits": {
+      "type": "counter",
+      "description": "Multi-modal cache hits, in terms of number of cached items.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:mm_cache_queries": {
+      "type": "counter",
+      "description": "Multi-modal cache queries, in terms of number of queried items.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:num_preemptions": {
+      "type": "counter",
+      "description": "Cumulative number of preemption from the engine.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:num_requests_running": {
+      "type": "gauge",
+      "description": "Number of requests in model execution batches.",
+      "unit": "requests",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "avg": 0.8608349900596421,
+            "min": 0.0,
+            "max": 1.0,
+            "std": 0.3464632038210438,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 1.0,
+            "p50": 1.0,
+            "p75": 1.0,
+            "p90": 1.0,
+            "p95": 1.0,
+            "p99": 1.0
+          }
+        }
+      ]
+    },
+    "vllm:num_requests_waiting": {
+      "type": "gauge",
+      "description": "Number of requests waiting to be processed.",
+      "unit": "requests",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.0,
+            "p50": 0.0,
+            "p75": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:num_requests_waiting_by_reason": {
+      "type": "gauge",
+      "description": "Number of waiting requests by reason. Reason labels: 'capacity' = waiting for scheduling capacity; 'deferred' = deferred by transient constraints (LoRA budget, KV transfer, blocked status). Sum of all reasons equals vllm:num_requests_waiting.",
+      "unit": "requests",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf",
+            "reason": "capacity"
+          },
+          "stats": {
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.0,
+            "p50": 0.0,
+            "p75": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf",
+            "reason": "deferred"
+          },
+          "stats": {
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.0,
+            "p50": 0.0,
+            "p75": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:prefix_cache_hits": {
+      "type": "counter",
+      "description": "Prefix cache hits, in terms of number of cached tokens.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:prefix_cache_queries": {
+      "type": "counter",
+      "description": "Prefix cache queries, in terms of number of queried tokens.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:prompt_tokens": {
+      "type": "counter",
+      "description": "Number of prefill tokens processed.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 67549.0,
+            "rate": 405.02947949408156
+          }
+        }
+      ]
+    },
+    "vllm:prompt_tokens_by_source": {
+      "type": "counter",
+      "description": "Number of prompt tokens by source.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf",
+            "source": "external_kv_transfer"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf",
+            "source": "local_cache_hit"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf",
+            "source": "local_compute"
+          },
+          "stats": {
+            "total": 67549.0,
+            "rate": 405.02947949408156
+          }
+        }
+      ]
+    },
+    "vllm:prompt_tokens_cached": {
+      "type": "counter",
+      "description": "Number of cached prompt tokens (local + external).",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:request_decode_time_seconds": {
+      "type": "histogram",
+      "description": "Histogram of time spent in DECODE phase for request.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 240,
+            "sum": 144.5214262958616,
+            "avg": 0.60217260956609,
+            "count_rate": 1.4390601648962913,
+            "sum_rate": 0.8665626148182075,
+            "p1_estimate": 0.547135570993182,
+            "p5_estimate": 0.5473024776909108,
+            "p10_estimate": 0.5475111110630719,
+            "p25_estimate": 0.5618795659626001,
+            "p50_estimate": 0.6002664828234054,
+            "p75_estimate": 0.6386533996842108,
+            "p90_estimate": 0.661685549800694,
+            "p95_estimate": 0.6693629331728551,
+            "p99_estimate": 0.675504839870584
+          },
+          "buckets": {
+            "0.3": 0,
+            "0.5": 0,
+            "0.8": 240,
+            "1.0": 240,
+            "1.5": 240,
+            "2.0": 240,
+            "2.5": 240,
+            "5.0": 240,
+            "10.0": 240,
+            "15.0": 240,
+            "20.0": 240,
+            "30.0": 240,
+            "40.0": 240,
+            "50.0": 240,
+            "60.0": 240,
+            "120.0": 240,
+            "240.0": 240,
+            "480.0": 240,
+            "960.0": 240,
+            "1920.0": 240,
+            "7680.0": 240,
+            "+Inf": 240
+          }
+        }
+      ]
+    },
+    "vllm:request_generation_tokens": {
+      "type": "histogram",
+      "description": "Number of generation tokens processed.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 240,
+            "sum": 30720.0,
+            "avg": 128.0,
+            "count_rate": 1.4390601648962913,
+            "sum_rate": 184.19970110672529,
+            "p1_estimate": 100.0,
+            "p5_estimate": 100.0,
+            "p10_estimate": 100.0,
+            "p25_estimate": 100.68420138888888,
+            "p50_estimate": 125.58003472222222,
+            "p75_estimate": 150.47586805555557,
+            "p90_estimate": 165.41336805555557,
+            "p95_estimate": 170.3925347222222,
+            "p99_estimate": 174.37586805555557
+          },
+          "buckets": {
+            "1.0": 0,
+            "2.0": 0,
+            "5.0": 0,
+            "10.0": 0,
+            "20.0": 0,
+            "50.0": 0,
+            "100.0": 0,
+            "200.0": 240,
+            "500.0": 240,
+            "1000.0": 240,
+            "2000.0": 240,
+            "+Inf": 240
+          }
+        }
+      ]
+    },
+    "vllm:request_inference_time_seconds": {
+      "type": "histogram",
+      "description": "Histogram of time spent in RUNNING phase for request.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 240,
+            "sum": 162.40022187493742,
+            "avg": 0.6766675911455725,
+            "count_rate": 1.4390601648962913,
+            "sum_rate": 0.9737653752939238,
+            "p1_estimate": 0.5984720872405942,
+            "p5_estimate": 0.6048553936818168,
+            "p10_estimate": 0.6128345267333454,
+            "p25_estimate": 0.6367719258879305,
+            "p50_estimate": 0.6766675911455725,
+            "p75_estimate": 0.7165632564032145,
+            "p90_estimate": 0.7405006555577996,
+            "p95_estimate": 0.7429272430365419,
+            "p99_estimate": 0.7433355494777646
+          },
+          "buckets": {
+            "0.3": 0,
+            "0.5": 0,
+            "0.8": 240,
+            "1.0": 240,
+            "1.5": 240,
+            "2.0": 240,
+            "2.5": 240,
+            "5.0": 240,
+            "10.0": 240,
+            "15.0": 240,
+            "20.0": 240,
+            "30.0": 240,
+            "40.0": 240,
+            "50.0": 240,
+            "60.0": 240,
+            "120.0": 240,
+            "240.0": 240,
+            "480.0": 240,
+            "960.0": 240,
+            "1920.0": 240,
+            "7680.0": 240,
+            "+Inf": 240
+          }
+        }
+      ]
+    },
+    "vllm:request_max_num_generation_tokens": {
+      "type": "histogram",
+      "description": "Histogram of maximum number of requested generation tokens.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 240,
+            "sum": 30720.0,
+            "avg": 128.0,
+            "count_rate": 1.4390601648962913,
+            "sum_rate": 184.19970110672529,
+            "p1_estimate": 100.0,
+            "p5_estimate": 100.0,
+            "p10_estimate": 100.0,
+            "p25_estimate": 100.68420138888888,
+            "p50_estimate": 125.58003472222222,
+            "p75_estimate": 150.47586805555557,
+            "p90_estimate": 165.41336805555557,
+            "p95_estimate": 170.3925347222222,
+            "p99_estimate": 174.37586805555557
+          },
+          "buckets": {
+            "1.0": 0,
+            "2.0": 0,
+            "5.0": 0,
+            "10.0": 0,
+            "20.0": 0,
+            "50.0": 0,
+            "100.0": 0,
+            "200.0": 240,
+            "500.0": 240,
+            "1000.0": 240,
+            "2000.0": 240,
+            "+Inf": 240
+          }
+        }
+      ]
+    },
+    "vllm:request_params_max_tokens": {
+      "type": "histogram",
+      "description": "Histogram of the max_tokens request parameter.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 240,
+            "sum": 30720.0,
+            "avg": 128.0,
+            "count_rate": 1.4390601648962913,
+            "sum_rate": 184.19970110672529,
+            "p1_estimate": 100.0,
+            "p5_estimate": 100.0,
+            "p10_estimate": 100.0,
+            "p25_estimate": 100.68420138888888,
+            "p50_estimate": 125.58003472222222,
+            "p75_estimate": 150.47586805555557,
+            "p90_estimate": 165.41336805555557,
+            "p95_estimate": 170.3925347222222,
+            "p99_estimate": 174.37586805555557
+          },
+          "buckets": {
+            "1.0": 0,
+            "2.0": 0,
+            "5.0": 0,
+            "10.0": 0,
+            "20.0": 0,
+            "50.0": 0,
+            "100.0": 0,
+            "200.0": 240,
+            "500.0": 240,
+            "1000.0": 240,
+            "2000.0": 240,
+            "+Inf": 240
+          }
+        }
+      ]
+    },
+    "vllm:request_params_n": {
+      "type": "histogram",
+      "description": "Histogram of the n request parameter.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 240,
+            "sum": 240.0,
+            "avg": 1.0,
+            "count_rate": 1.4390601648962913,
+            "sum_rate": 1.4390601648962913,
+            "p1_estimate": 0.4120416666666667,
+            "p5_estimate": 0.451875,
+            "p10_estimate": 0.5016666666666667,
+            "p25_estimate": 0.6510416666666667,
+            "p50_estimate": 0.9,
+            "p75_estimate": 1.0,
+            "p90_estimate": 1.0,
+            "p95_estimate": 1.0,
+            "p99_estimate": 1.0
+          },
+          "buckets": {
+            "1.0": 240,
+            "2.0": 240,
+            "5.0": 240,
+            "10.0": 240,
+            "20.0": 240,
+            "+Inf": 240
+          }
+        }
+      ]
+    },
+    "vllm:request_prefill_kv_computed_tokens": {
+      "type": "histogram",
+      "description": "Histogram of new KV tokens computed during prefill (excluding cached tokens).",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 240,
+            "sum": 67549.0,
+            "avg": 281.45416666666665,
+            "count_rate": 1.4390601648962913,
+            "sum_rate": 405.02947949408156,
+            "p1_estimate": 8.390123772999258,
+            "p5_estimate": 14.87145034625659,
+            "p10_estimate": 20.157400547318204,
+            "p25_estimate": 32.32561270543574,
+            "p50_estimate": 64.35384888504774,
+            "p75_estimate": 456.5935533657474,
+            "p90_estimate": 893.6587298432552,
+            "p95_estimate": 1116.0131520048376,
+            "p99_estimate": 1486.1221091467305
+          },
+          "buckets": {
+            "1.0": 0,
+            "2.0": 0,
+            "5.0": 0,
+            "10.0": 4,
+            "20.0": 21,
+            "50.0": 99,
+            "100.0": 145,
+            "200.0": 154,
+            "500.0": 183,
+            "1000.0": 221,
+            "2000.0": 240,
+            "+Inf": 240
+          }
+        }
+      ]
+    },
+    "vllm:request_prefill_time_seconds": {
+      "type": "histogram",
+      "description": "Histogram of time spent in PREFILL phase for request.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 240,
+            "sum": 17.878795579075813,
+            "avg": 0.07449498157948256,
+            "count_rate": 1.4390601648962913,
+            "sum_rate": 0.10720276047571635,
+            "p1_estimate": 0.02747510884882691,
+            "p5_estimate": 0.0278850480029779,
+            "p10_estimate": 0.028397471945666646,
+            "p25_estimate": 0.029979736866038838,
+            "p50_estimate": 0.06974435427691789,
+            "p75_estimate": 0.10965022399036162,
+            "p90_estimate": 0.1335937458184278,
+            "p95_estimate": 0.14157491976111655,
+            "p99_estimate": 0.14795985891526758
+          },
+          "buckets": {
+            "0.3": 240,
+            "0.5": 240,
+            "0.8": 240,
+            "1.0": 240,
+            "1.5": 240,
+            "2.0": 240,
+            "2.5": 240,
+            "5.0": 240,
+            "10.0": 240,
+            "15.0": 240,
+            "20.0": 240,
+            "30.0": 240,
+            "40.0": 240,
+            "50.0": 240,
+            "60.0": 240,
+            "120.0": 240,
+            "240.0": 240,
+            "480.0": 240,
+            "960.0": 240,
+            "1920.0": 240,
+            "7680.0": 240,
+            "+Inf": 240
+          }
+        }
+      ]
+    },
+    "vllm:request_prompt_tokens": {
+      "type": "histogram",
+      "description": "Number of prefill tokens processed.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 240,
+            "sum": 67549.0,
+            "avg": 281.45416666666665,
+            "count_rate": 1.4390601648962913,
+            "sum_rate": 405.02947949408156,
+            "p1_estimate": 8.390123772999258,
+            "p5_estimate": 14.87145034625659,
+            "p10_estimate": 20.157400547318204,
+            "p25_estimate": 32.32561270543574,
+            "p50_estimate": 64.35384888504774,
+            "p75_estimate": 456.5935533657474,
+            "p90_estimate": 893.6587298432552,
+            "p95_estimate": 1116.0131520048376,
+            "p99_estimate": 1486.1221091467305
+          },
+          "buckets": {
+            "1.0": 0,
+            "2.0": 0,
+            "5.0": 0,
+            "10.0": 4,
+            "20.0": 21,
+            "50.0": 99,
+            "100.0": 145,
+            "200.0": 154,
+            "500.0": 183,
+            "1000.0": 221,
+            "2000.0": 240,
+            "+Inf": 240
+          }
+        }
+      ]
+    },
+    "vllm:request_queue_time_seconds": {
+      "type": "histogram",
+      "description": "Histogram of time spent in WAITING phase for request.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 240,
+            "sum": 0.0033088941127061844,
+            "avg": 0.000013787058802942435,
+            "count_rate": 1.4390601648962913,
+            "sum_rate": 0.000019840407114397203,
+            "p1_estimate": 0.0,
+            "p5_estimate": 0.0,
+            "p10_estimate": 0.000014841282997002674,
+            "p25_estimate": 0.000014841282997002674,
+            "p50_estimate": 0.000014841282997002674,
+            "p75_estimate": 0.000014841282997002674,
+            "p90_estimate": 0.000014841282997002674,
+            "p95_estimate": 0.000014841282997002674,
+            "p99_estimate": 0.000014841282997002674
+          },
+          "buckets": {
+            "0.3": 240,
+            "0.5": 240,
+            "0.8": 240,
+            "1.0": 240,
+            "1.5": 240,
+            "2.0": 240,
+            "2.5": 240,
+            "5.0": 240,
+            "10.0": 240,
+            "15.0": 240,
+            "20.0": 240,
+            "30.0": 240,
+            "40.0": 240,
+            "50.0": 240,
+            "60.0": 240,
+            "120.0": 240,
+            "240.0": 240,
+            "480.0": 240,
+            "960.0": 240,
+            "1920.0": 240,
+            "7680.0": 240,
+            "+Inf": 240
+          }
+        }
+      ]
+    },
+    "vllm:request_success": {
+      "type": "counter",
+      "description": "Count of successfully processed requests.",
+      "unit": "requests",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "finished_reason": "abort",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "finished_reason": "error",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "finished_reason": "length",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 240.0,
+            "rate": 1.4390601648962913
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "finished_reason": "repetition",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "finished_reason": "stop",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:request_time_per_output_token_seconds": {
+      "type": "histogram",
+      "description": "Histogram of time_per_output_token_seconds per request.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 240,
+            "sum": 1.1379639865815872,
+            "avg": 0.004741516610756613,
+            "count_rate": 1.4390601648962913,
+            "sum_rate": 0.0068233276757339156,
+            "p1_estimate": 0.004741542119378744,
+            "p5_estimate": 0.004741542119378744,
+            "p10_estimate": 0.004741542119378744,
+            "p25_estimate": 0.004741542119378744,
+            "p50_estimate": 0.004741542119378744,
+            "p75_estimate": 0.004741542119378744,
+            "p90_estimate": 0.004741542119378744,
+            "p95_estimate": 0.004741542119378744,
+            "p99_estimate": 0.004741542119378744
+          },
+          "buckets": {
+            "0.01": 240,
+            "0.025": 240,
+            "0.05": 240,
+            "0.075": 240,
+            "0.1": 240,
+            "0.15": 240,
+            "0.2": 240,
+            "0.3": 240,
+            "0.4": 240,
+            "0.5": 240,
+            "0.75": 240,
+            "1.0": 240,
+            "2.5": 240,
+            "5.0": 240,
+            "7.5": 240,
+            "10.0": 240,
+            "20.0": 240,
+            "40.0": 240,
+            "80.0": 240,
+            "+Inf": 240
+          }
+        }
+      ]
+    },
+    "vllm:time_to_first_token_seconds": {
+      "type": "histogram",
+      "description": "Histogram of time to first token in seconds.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 240,
+            "sum": 18.967941761016846,
+            "avg": 0.07903309067090353,
+            "count_rate": 1.4390601648962913,
+            "sum_rate": 0.11373337249313396,
+            "p1_estimate": 0.07133943816507843,
+            "p5_estimate": 0.07183235280832898,
+            "p10_estimate": 0.07244849611239215,
+            "p25_estimate": 0.0742969260245817,
+            "p50_estimate": 0.07721806338908958,
+            "p75_estimate": 0.08118162225460765,
+            "p90_estimate": 0.0899670482107925,
+            "p95_estimate": 0.09456213762645536,
+            "p99_estimate": 0.09823820915898565
+          },
+          "buckets": {
+            "0.001": 0,
+            "0.005": 0,
+            "0.01": 0,
+            "0.02": 0,
+            "0.04": 0,
+            "0.06": 0,
+            "0.08": 171,
+            "0.1": 239,
+            "0.25": 240,
+            "0.5": 240,
+            "0.75": 240,
+            "1.0": 240,
+            "2.5": 240,
+            "5.0": 240,
+            "7.5": 240,
+            "10.0": 240,
+            "20.0": 240,
+            "40.0": 240,
+            "80.0": 240,
+            "160.0": 240,
+            "640.0": 240,
+            "2560.0": 240,
+            "+Inf": 240
+          }
+        }
+      ]
+    }
+  },
+  "warmup_metrics": {
+    "http_request_duration_highr_seconds": {
+      "type": "histogram",
+      "description": "Latency with many buckets but no API specific labels. Made for more accurate percentile calculations.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "count": 8,
+            "sum": 5.539413342252374,
+            "avg": 0.6924266677815467,
+            "count_rate": 1.043984465924043,
+            "sum_rate": 0.7228826849554827,
+            "p1_estimate": 0.6241184688045501,
+            "p5_estimate": 0.6296301073949245,
+            "p10_estimate": 0.6365196556328925,
+            "p25_estimate": 0.6571883003467962,
+            "p50_estimate": 0.6916360415366356,
+            "p75_estimate": 0.7211593216139844,
+            "p90_estimate": 0.741461055745488,
+            "p95_estimate": 0.7635475416373223,
+            "p99_estimate": 0.7812167303507898
+          },
+          "buckets": {
+            "0.01": 0,
+            "0.025": 0,
+            "0.05": 0,
+            "0.075": 0,
+            "0.1": 0,
+            "0.25": 0,
+            "0.5": 0,
+            "0.75": 7,
+            "1.0": 8,
+            "1.5": 8,
+            "2.0": 8,
+            "2.5": 8,
+            "3.0": 8,
+            "3.5": 8,
+            "4.0": 8,
+            "4.5": 8,
+            "5.0": 8,
+            "7.5": 8,
+            "10.0": 8,
+            "30.0": 8,
+            "60.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "http_request_duration_seconds": {
+      "type": "histogram",
+      "description": "Latency with only few buckets by handler. Made to be only used if aggregation by handler is important.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "handler": "/v1/completions",
+            "method": "POST"
+          },
+          "stats": {
+            "count": 7,
+            "sum": 4.75644245557487,
+            "avg": 0.6794917793678386,
+            "count_rate": 1.0512390391089852,
+            "sum_rate": 0.7143082852251013,
+            "p1_estimate": 0.5829874425147472,
+            "p5_estimate": 0.5878221462592087,
+            "p10_estimate": 0.5938655259397855,
+            "p25_estimate": 0.6206941487109849,
+            "p50_estimate": 0.677006498302276,
+            "p75_estimate": 0.733318847893567,
+            "p90_estimate": 0.7671062576483416,
+            "p95_estimate": 0.7783687275665998,
+            "p99_estimate": 0.7873787035012064
+          },
+          "buckets": {
+            "0.1": 0,
+            "0.5": 0,
+            "1.0": 7,
+            "+Inf": 7
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "handler": "/v1/models",
+            "method": "GET"
+          },
+          "stats": {
+            "count": 0
+          },
+          "buckets": {
+            "0.1": 0,
+            "0.5": 0,
+            "1.0": 0,
+            "+Inf": 0
+          }
+        }
+      ]
+    },
+    "http_requests": {
+      "type": "counter",
+      "description": "Total number of requests by method, status and handler.",
+      "unit": "requests",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "handler": "/v1/completions",
+            "method": "POST",
+            "status": "2xx"
+          },
+          "stats": {
+            "total": 7.0,
+            "rate": 1.0512390391089852
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "handler": "/v1/models",
+            "method": "GET",
+            "status": "2xx"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "process_cpu_seconds": {
+      "type": "counter",
+      "description": "Total user and system CPU time spent in seconds.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "total": 0.7899999999999991,
+            "rate": 0.10309346600999912
+          }
+        }
+      ]
+    },
+    "process_max_fds": {
+      "type": "gauge",
+      "description": "Maximum number of open file descriptors.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "avg": 65535.0,
+            "min": 65535.0,
+            "max": 65535.0,
+            "std": 0.0,
+            "p1": 65535.0,
+            "p5": 65535.0,
+            "p10": 65535.0,
+            "p25": 65535.0,
+            "p50": 65535.0,
+            "p75": 65535.0,
+            "p90": 65535.0,
+            "p95": 65535.0,
+            "p99": 65535.0
+          }
+        }
+      ]
+    },
+    "process_open_fds": {
+      "type": "gauge",
+      "description": "Number of open file descriptors.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "avg": 55.0,
+            "min": 55.0,
+            "max": 55.0,
+            "std": 0.0,
+            "p1": 55.0,
+            "p5": 55.0,
+            "p10": 55.0,
+            "p25": 55.0,
+            "p50": 55.0,
+            "p75": 55.0,
+            "p90": 55.0,
+            "p95": 55.0,
+            "p99": 55.0
+          }
+        }
+      ]
+    },
+    "process_resident_memory_bytes": {
+      "type": "gauge",
+      "description": "Resident memory size in bytes.",
+      "unit": "bytes",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "avg": 1053995008.0,
+            "min": 1053995008.0,
+            "max": 1053995008.0,
+            "std": 0.0,
+            "p1": 1053995008.0,
+            "p5": 1053995008.0,
+            "p10": 1053995008.0,
+            "p25": 1053995008.0,
+            "p50": 1053995008.0,
+            "p75": 1053995008.0,
+            "p90": 1053995008.0,
+            "p95": 1053995008.0,
+            "p99": 1053995008.0
+          }
+        }
+      ]
+    },
+    "process_start_time_seconds": {
+      "type": "gauge",
+      "description": "Start time of the process since unix epoch in seconds.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "avg": 1798288705.51,
+            "min": 1798288705.51,
+            "max": 1798288705.51,
+            "std": 0.0,
+            "p1": 1798288705.51,
+            "p5": 1798288705.51,
+            "p10": 1798288705.51,
+            "p25": 1798288705.51,
+            "p50": 1798288705.51,
+            "p75": 1798288705.51,
+            "p90": 1798288705.51,
+            "p95": 1798288705.51,
+            "p99": 1798288705.51
+          }
+        }
+      ]
+    },
+    "process_virtual_memory_bytes": {
+      "type": "gauge",
+      "description": "Virtual memory size in bytes.",
+      "unit": "bytes",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "avg": 7097278464.0,
+            "min": 7097278464.0,
+            "max": 7097278464.0,
+            "std": 0.0,
+            "p1": 7097278464.0,
+            "p5": 7097278464.0,
+            "p10": 7097278464.0,
+            "p25": 7097278464.0,
+            "p50": 7097278464.0,
+            "p75": 7097278464.0,
+            "p90": 7097278464.0,
+            "p95": 7097278464.0,
+            "p99": 7097278464.0
+          }
+        }
+      ]
+    },
+    "python_gc_collections": {
+      "type": "counter",
+      "description": "Number of times this generation was collected",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "0"
+          },
+          "stats": {
+            "total": 2.0,
+            "rate": 0.26099611648101073
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "1"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "2"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "python_gc_objects_collected": {
+      "type": "counter",
+      "description": "Objects collected during gc",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "0"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "1"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "2"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "python_gc_objects_uncollectable": {
+      "type": "counter",
+      "description": "Uncollectable objects found during GC",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "0"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "1"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "2"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "python_info": {
+      "type": "gauge",
+      "description": "Python platform information",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "implementation": "CPython",
+            "major": "3",
+            "minor": "12",
+            "patchlevel": "16",
+            "version": "3.12.16"
+          },
+          "stats": {
+            "avg": 1.0,
+            "min": 1.0,
+            "max": 1.0,
+            "std": 0.0,
+            "p1": 1.0,
+            "p5": 1.0,
+            "p10": 1.0,
+            "p25": 1.0,
+            "p50": 1.0,
+            "p75": 1.0,
+            "p90": 1.0,
+            "p95": 1.0,
+            "p99": 1.0
+          }
+        }
+      ]
+    },
+    "vllm:cache_config_info": {
+      "type": "gauge",
+      "description": "Information of the LLMEngine CacheConfig",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "_block_size_resolved": "True",
+            "block_size": "4096",
+            "cache_dtype": "auto",
+            "calculate_kv_scales": "False",
+            "enable_prefix_caching": "False",
+            "engine": "0",
+            "gpu_memory_utilization": "0.9",
+            "is_attention_free": "True",
+            "kv_cache_dtype_skip_layers": "[]",
+            "kv_cache_max_concurrency": "9111.0",
+            "kv_cache_memory_bytes": "None",
+            "kv_cache_size_tokens": "37318656",
+            "kv_offloading_backend": "native",
+            "kv_offloading_size": "None",
+            "kv_sharing_fast_prefill": "False",
+            "mamba_block_size": "4096",
+            "mamba_cache_dtype": "auto",
+            "mamba_cache_mode": "none",
+            "mamba_page_size_padded": "None",
+            "mamba_ssm_cache_dtype": "auto",
+            "num_cpu_blocks": "None",
+            "num_gpu_blocks": "9111",
+            "num_gpu_blocks_override": "None",
+            "prefix_caching_hash_algo": "sha256",
+            "prefix_match_unit": "None",
+            "skip_page_size_padded": "None",
+            "sliding_window": "None",
+            "user_specified_block_size": "False",
+            "user_specified_mamba_block_size": "False"
+          },
+          "stats": {
+            "avg": 1.0,
+            "min": 1.0,
+            "max": 1.0,
+            "std": 0.0,
+            "p1": 1.0,
+            "p5": 1.0,
+            "p10": 1.0,
+            "p25": 1.0,
+            "p50": 1.0,
+            "p75": 1.0,
+            "p90": 1.0,
+            "p95": 1.0,
+            "p99": 1.0
+          }
+        }
+      ]
+    },
+    "vllm:e2e_request_latency_seconds": {
+      "type": "histogram",
+      "description": "Histogram of e2e request latency in seconds.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 5.52773904800415,
+            "avg": 0.6909673810005188,
+            "count_rate": 1.043984465924043,
+            "sum_rate": 0.7213592122247613,
+            "p1_estimate": 0.5979150404972836,
+            "p5_estimate": 0.6055111499261191,
+            "p10_estimate": 0.6150062867121636,
+            "p25_estimate": 0.6434916970702967,
+            "p50_estimate": 0.6909673810005188,
+            "p75_estimate": 0.7384430649307409,
+            "p90_estimate": 0.766928475288874,
+            "p95_estimate": 0.7764236120749185,
+            "p99_estimate": 0.784019721503754
+          },
+          "buckets": {
+            "0.3": 0,
+            "0.5": 0,
+            "0.8": 8,
+            "1.0": 8,
+            "1.5": 8,
+            "2.0": 8,
+            "2.5": 8,
+            "5.0": 8,
+            "10.0": 8,
+            "15.0": 8,
+            "20.0": 8,
+            "30.0": 8,
+            "40.0": 8,
+            "50.0": 8,
+            "60.0": 8,
+            "120.0": 8,
+            "240.0": 8,
+            "480.0": 8,
+            "960.0": 8,
+            "1920.0": 8,
+            "7680.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "vllm:engine_sleep_state": {
+      "type": "gauge",
+      "description": "Engine sleep state; awake = 0 means engine is sleeping; awake = 1 means engine is awake; weights_offloaded = 1 means sleep level 1; discard_all = 1 means sleep level 2.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf",
+            "sleep_state": "awake"
+          },
+          "stats": {
+            "avg": 1.0,
+            "min": 1.0,
+            "max": 1.0,
+            "std": 0.0,
+            "p1": 1.0,
+            "p5": 1.0,
+            "p10": 1.0,
+            "p25": 1.0,
+            "p50": 1.0,
+            "p75": 1.0,
+            "p90": 1.0,
+            "p95": 1.0,
+            "p99": 1.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf",
+            "sleep_state": "discard_all"
+          },
+          "stats": {
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.0,
+            "p50": 0.0,
+            "p75": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf",
+            "sleep_state": "weights_offloaded"
+          },
+          "stats": {
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.0,
+            "p50": 0.0,
+            "p75": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:estimated_flops_per_gpu": {
+      "type": "counter",
+      "description": "Estimated number of floating point operations per GPU (for Model Flops Utilization calculations).",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:estimated_read_bytes_per_gpu": {
+      "type": "counter",
+      "description": "Estimated number of bytes read from memory per GPU (for Model Flops Utilization calculations).",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:estimated_write_bytes_per_gpu": {
+      "type": "counter",
+      "description": "Estimated number of bytes written to memory per GPU (for Model Flops Utilization calculations).",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:external_prefix_cache_hits": {
+      "type": "counter",
+      "description": "External prefix cache hits from KV connector cross-instance cache sharing, in terms of number of cached tokens.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:external_prefix_cache_queries": {
+      "type": "counter",
+      "description": "External prefix cache queries from KV connector cross-instance cache sharing, in terms of number of queried tokens.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:generation_tokens": {
+      "type": "counter",
+      "description": "Number of generation tokens processed.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 1024.0,
+            "rate": 133.6300116382775
+          }
+        }
+      ]
+    },
+    "vllm:inter_token_latency_seconds": {
+      "type": "histogram",
+      "description": "Histogram of inter-token latency in seconds.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 1016,
+            "sum": 4.827442513778806,
+            "avg": 0.004751419797026384,
+            "count_rate": 132.58602717235345,
+            "sum_rate": 0.6299718743157982,
+            "p1_estimate": 0.0023008073128549162,
+            "p5_estimate": 0.002434846275085672,
+            "p10_estimate": 0.002692243333079085,
+            "p25_estimate": 0.0034644345070593222,
+            "p50_estimate": 0.004751419797026384,
+            "p75_estimate": 0.006038405086993446,
+            "p90_estimate": 0.006810596260973682,
+            "p95_estimate": 0.007067993318967096,
+            "p99_estimate": 0.007273910965361826
+          },
+          "buckets": {
+            "0.01": 1016,
+            "0.025": 1016,
+            "0.05": 1016,
+            "0.075": 1016,
+            "0.1": 1016,
+            "0.15": 1016,
+            "0.2": 1016,
+            "0.3": 1016,
+            "0.4": 1016,
+            "0.5": 1016,
+            "0.75": 1016,
+            "1.0": 1016,
+            "2.5": 1016,
+            "5.0": 1016,
+            "7.5": 1016,
+            "10.0": 1016,
+            "20.0": 1016,
+            "40.0": 1016,
+            "80.0": 1016,
+            "+Inf": 1016
+          }
+        }
+      ]
+    },
+    "vllm:iteration_tokens_total": {
+      "type": "histogram",
+      "description": "Histogram of number of tokens per engine_step.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 1024,
+            "sum": 1311.0,
+            "avg": 1.2802734375,
+            "count_rate": 133.6300116382775,
+            "sum_rate": 171.0829543533025,
+            "p1_estimate": 0.28721979139455905,
+            "p5_estimate": 0.3274953819457402,
+            "p10_estimate": 0.37783987013471654,
+            "p25_estimate": 0.5288733347016457,
+            "p50_estimate": 0.7805957756465275,
+            "p75_estimate": 1.0,
+            "p90_estimate": 1.0,
+            "p95_estimate": 1.0,
+            "p99_estimate": 1.0
+          },
+          "buckets": {
+            "1.0": 1016,
+            "8.0": 1016,
+            "16.0": 1016,
+            "32.0": 1018,
+            "64.0": 1024,
+            "128.0": 1024,
+            "256.0": 1024,
+            "512.0": 1024,
+            "1024.0": 1024,
+            "2048.0": 1024,
+            "4096.0": 1024,
+            "8192.0": 1024,
+            "16384.0": 1024,
+            "+Inf": 1024
+          }
+        }
+      ]
+    },
+    "vllm:kv_cache_usage_perc": {
+      "type": "gauge",
+      "description": "KV-cache usage. 1 means 100 percent usage.",
+      "unit": "ratio",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "avg": 0.00007025246981342547,
+            "min": 0.0,
+            "max": 0.00010976948408347731,
+            "std": 0.0000537758450666158,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.0,
+            "p50": 0.00010976948408347731,
+            "p75": 0.00010976948408347731,
+            "p90": 0.00010976948408347731,
+            "p95": 0.00010976948408347731,
+            "p99": 0.00010976948408347731
+          }
+        }
+      ]
+    },
+    "vllm:mm_cache_hits": {
+      "type": "counter",
+      "description": "Multi-modal cache hits, in terms of number of cached items.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:mm_cache_queries": {
+      "type": "counter",
+      "description": "Multi-modal cache queries, in terms of number of queried items.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:num_preemptions": {
+      "type": "counter",
+      "description": "Cumulative number of preemption from the engine.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:num_requests_running": {
+      "type": "gauge",
+      "description": "Number of requests in model execution batches.",
+      "unit": "requests",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "avg": 0.64,
+            "min": 0.0,
+            "max": 1.0,
+            "std": 0.48989794855663565,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.0,
+            "p50": 1.0,
+            "p75": 1.0,
+            "p90": 1.0,
+            "p95": 1.0,
+            "p99": 1.0
+          }
+        }
+      ]
+    },
+    "vllm:num_requests_waiting": {
+      "type": "gauge",
+      "description": "Number of requests waiting to be processed.",
+      "unit": "requests",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.0,
+            "p50": 0.0,
+            "p75": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:num_requests_waiting_by_reason": {
+      "type": "gauge",
+      "description": "Number of waiting requests by reason. Reason labels: 'capacity' = waiting for scheduling capacity; 'deferred' = deferred by transient constraints (LoRA budget, KV transfer, blocked status). Sum of all reasons equals vllm:num_requests_waiting.",
+      "unit": "requests",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf",
+            "reason": "capacity"
+          },
+          "stats": {
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.0,
+            "p50": 0.0,
+            "p75": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf",
+            "reason": "deferred"
+          },
+          "stats": {
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.0,
+            "p50": 0.0,
+            "p75": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:prefix_cache_hits": {
+      "type": "counter",
+      "description": "Prefix cache hits, in terms of number of cached tokens.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:prefix_cache_queries": {
+      "type": "counter",
+      "description": "Prefix cache queries, in terms of number of queried tokens.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:prompt_tokens": {
+      "type": "counter",
+      "description": "Number of prefill tokens processed.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 287.0,
+            "rate": 37.45294271502504
+          }
+        }
+      ]
+    },
+    "vllm:prompt_tokens_by_source": {
+      "type": "counter",
+      "description": "Number of prompt tokens by source.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf",
+            "source": "external_kv_transfer"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf",
+            "source": "local_cache_hit"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf",
+            "source": "local_compute"
+          },
+          "stats": {
+            "total": 287.0,
+            "rate": 37.45294271502504
+          }
+        }
+      ]
+    },
+    "vllm:prompt_tokens_cached": {
+      "type": "counter",
+      "description": "Number of cached prompt tokens (local + external).",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:request_decode_time_seconds": {
+      "type": "histogram",
+      "description": "Histogram of time spent in DECODE phase for request.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 4.827442513778806,
+            "avg": 0.6034303142223507,
+            "count_rate": 1.043984465924043,
+            "sum_rate": 0.6299718743157982,
+            "p1_estimate": 0.5447288061453909,
+            "p5_estimate": 0.5465400853693742,
+            "p10_estimate": 0.5488041843993532,
+            "p25_estimate": 0.566028863655909,
+            "p50_estimate": 0.6016915838612475,
+            "p75_estimate": 0.6373543040665861,
+            "p90_estimate": 0.6587519361897893,
+            "p95_estimate": 0.665884480230857,
+            "p99_estimate": 0.6715905154637112
+          },
+          "buckets": {
+            "0.3": 0,
+            "0.5": 0,
+            "0.8": 8,
+            "1.0": 8,
+            "1.5": 8,
+            "2.0": 8,
+            "2.5": 8,
+            "5.0": 8,
+            "10.0": 8,
+            "15.0": 8,
+            "20.0": 8,
+            "30.0": 8,
+            "40.0": 8,
+            "50.0": 8,
+            "60.0": 8,
+            "120.0": 8,
+            "240.0": 8,
+            "480.0": 8,
+            "960.0": 8,
+            "1920.0": 8,
+            "7680.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "vllm:request_generation_tokens": {
+      "type": "histogram",
+      "description": "Number of generation tokens processed.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 1024.0,
+            "avg": 128.0,
+            "count_rate": 1.043984465924043,
+            "sum_rate": 133.6300116382775,
+            "p1_estimate": 100.0,
+            "p5_estimate": 100.0,
+            "p10_estimate": 100.0,
+            "p25_estimate": 105.15625,
+            "p50_estimate": 125.625,
+            "p75_estimate": 147.5,
+            "p90_estimate": 160.625,
+            "p95_estimate": 165.0,
+            "p99_estimate": 168.5
+          },
+          "buckets": {
+            "1.0": 0,
+            "2.0": 0,
+            "5.0": 0,
+            "10.0": 0,
+            "20.0": 0,
+            "50.0": 0,
+            "100.0": 0,
+            "200.0": 8,
+            "500.0": 8,
+            "1000.0": 8,
+            "2000.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "vllm:request_inference_time_seconds": {
+      "type": "histogram",
+      "description": "Histogram of time spent in RUNNING phase for request.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 5.4751326609402895,
+            "avg": 0.6843915826175362,
+            "count_rate": 1.043984465924043,
+            "sum_rate": 0.714494180861879,
+            "p1_estimate": 0.6191171270077076,
+            "p5_estimate": 0.6244456539962651,
+            "p10_estimate": 0.6311063127319619,
+            "p25_estimate": 0.6510882889390522,
+            "p50_estimate": 0.6843915826175362,
+            "p75_estimate": 0.7176948762960201,
+            "p90_estimate": 0.7376768525031104,
+            "p95_estimate": 0.7443375112388073,
+            "p99_estimate": 0.7496660382273647
+          },
+          "buckets": {
+            "0.3": 0,
+            "0.5": 0,
+            "0.8": 8,
+            "1.0": 8,
+            "1.5": 8,
+            "2.0": 8,
+            "2.5": 8,
+            "5.0": 8,
+            "10.0": 8,
+            "15.0": 8,
+            "20.0": 8,
+            "30.0": 8,
+            "40.0": 8,
+            "50.0": 8,
+            "60.0": 8,
+            "120.0": 8,
+            "240.0": 8,
+            "480.0": 8,
+            "960.0": 8,
+            "1920.0": 8,
+            "7680.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "vllm:request_max_num_generation_tokens": {
+      "type": "histogram",
+      "description": "Histogram of maximum number of requested generation tokens.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 1024.0,
+            "avg": 128.0,
+            "count_rate": 1.043984465924043,
+            "sum_rate": 133.6300116382775,
+            "p1_estimate": 100.0,
+            "p5_estimate": 100.0,
+            "p10_estimate": 100.0,
+            "p25_estimate": 105.15625,
+            "p50_estimate": 125.625,
+            "p75_estimate": 147.5,
+            "p90_estimate": 160.625,
+            "p95_estimate": 165.0,
+            "p99_estimate": 168.5
+          },
+          "buckets": {
+            "1.0": 0,
+            "2.0": 0,
+            "5.0": 0,
+            "10.0": 0,
+            "20.0": 0,
+            "50.0": 0,
+            "100.0": 0,
+            "200.0": 8,
+            "500.0": 8,
+            "1000.0": 8,
+            "2000.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "vllm:request_params_max_tokens": {
+      "type": "histogram",
+      "description": "Histogram of the max_tokens request parameter.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 1024.0,
+            "avg": 128.0,
+            "count_rate": 1.043984465924043,
+            "sum_rate": 133.6300116382775,
+            "p1_estimate": 100.0,
+            "p5_estimate": 100.0,
+            "p10_estimate": 100.0,
+            "p25_estimate": 105.15625,
+            "p50_estimate": 125.625,
+            "p75_estimate": 147.5,
+            "p90_estimate": 160.625,
+            "p95_estimate": 165.0,
+            "p99_estimate": 168.5
+          },
+          "buckets": {
+            "1.0": 0,
+            "2.0": 0,
+            "5.0": 0,
+            "10.0": 0,
+            "20.0": 0,
+            "50.0": 0,
+            "100.0": 0,
+            "200.0": 8,
+            "500.0": 8,
+            "1000.0": 8,
+            "2000.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "vllm:request_params_n": {
+      "type": "histogram",
+      "description": "Histogram of the n request parameter.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 8.0,
+            "avg": 1.0,
+            "count_rate": 1.043984465924043,
+            "sum_rate": 1.043984465924043,
+            "p1_estimate": 0.47125,
+            "p5_estimate": 0.50625,
+            "p10_estimate": 0.55,
+            "p25_estimate": 0.68125,
+            "p50_estimate": 0.9,
+            "p75_estimate": 1.0,
+            "p90_estimate": 1.0,
+            "p95_estimate": 1.0,
+            "p99_estimate": 1.0
+          },
+          "buckets": {
+            "1.0": 8,
+            "2.0": 8,
+            "5.0": 8,
+            "10.0": 8,
+            "20.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "vllm:request_prefill_kv_computed_tokens": {
+      "type": "histogram",
+      "description": "Histogram of new KV tokens computed during prefill (excluding cached tokens).",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 287.0,
+            "avg": 35.875,
+            "count_rate": 1.043984465924043,
+            "sum_rate": 37.45294271502504,
+            "p1_estimate": 21.478835830458884,
+            "p5_estimate": 22.541692973316028,
+            "p10_estimate": 23.870264401887457,
+            "p25_estimate": 27.85597868760174,
+            "p50_estimate": 34.988631748826236,
+            "p75_estimate": 43.34577460596909,
+            "p90_estimate": 48.7240788169494,
+            "p95_estimate": 50.82019563452167,
+            "p99_estimate": 52.49708908857948
+          },
+          "buckets": {
+            "1.0": 0,
+            "2.0": 0,
+            "5.0": 0,
+            "10.0": 0,
+            "20.0": 0,
+            "50.0": 7,
+            "100.0": 8,
+            "200.0": 8,
+            "500.0": 8,
+            "1000.0": 8,
+            "2000.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "vllm:request_prefill_time_seconds": {
+      "type": "histogram",
+      "description": "Histogram of time spent in PREFILL phase for request.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 0.6476901471614838,
+            "avg": 0.08096126839518547,
+            "count_rate": 1.043984465924043,
+            "sum_rate": 0.0845223065460808,
+            "p1_estimate": 0.017141659954354644,
+            "p5_estimate": 0.02235142390870818,
+            "p10_estimate": 0.0288636288516501,
+            "p25_estimate": 0.048400243680475866,
+            "p50_estimate": 0.08096126839518547,
+            "p75_estimate": 0.11352229310989508,
+            "p90_estimate": 0.13305890793872086,
+            "p95_estimate": 0.13957111288166277,
+            "p99_estimate": 0.1447808768360163
+          },
+          "buckets": {
+            "0.3": 8,
+            "0.5": 8,
+            "0.8": 8,
+            "1.0": 8,
+            "1.5": 8,
+            "2.0": 8,
+            "2.5": 8,
+            "5.0": 8,
+            "10.0": 8,
+            "15.0": 8,
+            "20.0": 8,
+            "30.0": 8,
+            "40.0": 8,
+            "50.0": 8,
+            "60.0": 8,
+            "120.0": 8,
+            "240.0": 8,
+            "480.0": 8,
+            "960.0": 8,
+            "1920.0": 8,
+            "7680.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "vllm:request_prompt_tokens": {
+      "type": "histogram",
+      "description": "Number of prefill tokens processed.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 287.0,
+            "avg": 35.875,
+            "count_rate": 1.043984465924043,
+            "sum_rate": 37.45294271502504,
+            "p1_estimate": 21.478835830458884,
+            "p5_estimate": 22.541692973316028,
+            "p10_estimate": 23.870264401887457,
+            "p25_estimate": 27.85597868760174,
+            "p50_estimate": 34.988631748826236,
+            "p75_estimate": 43.34577460596909,
+            "p90_estimate": 48.7240788169494,
+            "p95_estimate": 50.82019563452167,
+            "p99_estimate": 52.49708908857948
+          },
+          "buckets": {
+            "1.0": 0,
+            "2.0": 0,
+            "5.0": 0,
+            "10.0": 0,
+            "20.0": 0,
+            "50.0": 7,
+            "100.0": 8,
+            "200.0": 8,
+            "500.0": 8,
+            "1000.0": 8,
+            "2000.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "vllm:request_queue_time_seconds": {
+      "type": "histogram",
+      "description": "Histogram of time spent in WAITING phase for request.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 0.00011729449033737183,
+            "avg": 0.000014661811292171478,
+            "count_rate": 1.043984465924043,
+            "sum_rate": 0.00001530670323133674,
+            "p1_estimate": 0.000014661811292171478,
+            "p5_estimate": 0.000014661811292171478,
+            "p10_estimate": 0.000014661811292171478,
+            "p25_estimate": 0.000014661811292171478,
+            "p50_estimate": 0.000014661811292171478,
+            "p75_estimate": 0.000014661811292171478,
+            "p90_estimate": 0.000014661811292171478,
+            "p95_estimate": 0.000014661811292171478,
+            "p99_estimate": 0.000014661811292171478
+          },
+          "buckets": {
+            "0.3": 8,
+            "0.5": 8,
+            "0.8": 8,
+            "1.0": 8,
+            "1.5": 8,
+            "2.0": 8,
+            "2.5": 8,
+            "5.0": 8,
+            "10.0": 8,
+            "15.0": 8,
+            "20.0": 8,
+            "30.0": 8,
+            "40.0": 8,
+            "50.0": 8,
+            "60.0": 8,
+            "120.0": 8,
+            "240.0": 8,
+            "480.0": 8,
+            "960.0": 8,
+            "1920.0": 8,
+            "7680.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "vllm:request_success": {
+      "type": "counter",
+      "description": "Count of successfully processed requests.",
+      "unit": "requests",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "finished_reason": "abort",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "finished_reason": "error",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "finished_reason": "length",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 8.0,
+            "rate": 1.043984465924043
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "finished_reason": "repetition",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "finished_reason": "stop",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:request_time_per_output_token_seconds": {
+      "type": "histogram",
+      "description": "Histogram of time_per_output_token_seconds per request.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 0.03801135837621107,
+            "avg": 0.004751419797026384,
+            "count_rate": 1.043984465924043,
+            "sum_rate": 0.004960408459179513,
+            "p1_estimate": 0.0025636821466132847,
+            "p5_estimate": 0.002742272975218436,
+            "p10_estimate": 0.0029655115109748745,
+            "p25_estimate": 0.0036352271182441905,
+            "p50_estimate": 0.004751419797026384,
+            "p75_estimate": 0.005867612475808578,
+            "p90_estimate": 0.006537328083077894,
+            "p95_estimate": 0.006760566618834332,
+            "p99_estimate": 0.006939157447439482
+          },
+          "buckets": {
+            "0.01": 8,
+            "0.025": 8,
+            "0.05": 8,
+            "0.075": 8,
+            "0.1": 8,
+            "0.15": 8,
+            "0.2": 8,
+            "0.3": 8,
+            "0.4": 8,
+            "0.5": 8,
+            "0.75": 8,
+            "1.0": 8,
+            "2.5": 8,
+            "5.0": 8,
+            "7.5": 8,
+            "10.0": 8,
+            "20.0": 8,
+            "40.0": 8,
+            "80.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "vllm:time_to_first_token_seconds": {
+      "type": "histogram",
+      "description": "Histogram of time to first token in seconds.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "state-spaces/mamba-2.8b-hf"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 0.7047209739685059,
+            "avg": 0.08809012174606323,
+            "count_rate": 1.043984465924043,
+            "sum_rate": 0.09196471870424774,
+            "p1_estimate": 0.07015512964427333,
+            "p5_estimate": 0.07065565547077951,
+            "p10_estimate": 0.07128131275391224,
+            "p25_estimate": 0.07315828460331042,
+            "p50_estimate": 0.07628657101897407,
+            "p75_estimate": 0.07862622940140845,
+            "p90_estimate": 0.10900577394001268,
+            "p95_estimate": 0.14413443269388576,
+            "p99_estimate": 0.1722373596969843
+          },
+          "buckets": {
+            "0.001": 0,
+            "0.005": 0,
+            "0.01": 0,
+            "0.02": 0,
+            "0.04": 0,
+            "0.06": 0,
+            "0.08": 7,
+            "0.1": 7,
+            "0.25": 8,
+            "0.5": 8,
+            "0.75": 8,
+            "1.0": 8,
+            "2.5": 8,
+            "5.0": 8,
+            "7.5": 8,
+            "10.0": 8,
+            "20.0": 8,
+            "40.0": 8,
+            "80.0": 8,
+            "160.0": 8,
+            "640.0": 8,
+            "2560.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    }
+  },
+  "input_config": {
+    "models": {
+      "strategy": "round_robin",
+      "items": [
+        {
+          "name": "state-spaces/mamba-2.8b-hf"
+        }
+      ]
+    },
+    "endpoint": {
+      "urls": [
+        "http://127.0.0.1:8000"
+      ],
+      "url_strategy": "round_robin",
+      "type": "completions",
+      "timeout": 21600.0,
+      "streaming": true,
+      "allow_empty_content": false,
+      "sagemaker": {},
+      "connection_reuse": "pooled",
+      "use_legacy_max_tokens": false,
+      "use_server_token_count": false,
+      "per_chunk_usage": false,
+      "headers": {},
+      "extra": {
+        "temperature": 0,
+        "min_tokens": 1,
+        "ignore_eos": true
+      },
+      "download_video_content": false,
+      "uuid_and_strip": false,
+      "wait_for_model_timeout": 0.0,
+      "wait_for_model_interval": 5.0,
+      "wait_for_model_mode": "inference"
+    },
+    "datasets": [
+      {
+        "name": "main",
+        "type": "public",
+        "dataset": "spec_bench",
+        "entries": 240,
+        "sampling": "sequential",
+        "filters": {},
+        "mooncake_trace_to_hf_mapping": {},
+        "ignore_trace_delays": false,
+        "use_think_time_only": false,
+        "cache_bust": {
+          "target": "none",
+          "media_uuids": false
+        },
+        "osl": {
+          "mean": 128.0,
+          "stddev": 0.0
+        }
+      }
+    ],
+    "phases": [
+      {
+        "adaptive_scale": false,
+        "adaptive_min_completed_requests": 1,
+        "adaptive_control_variable": "concurrency",
+        "adaptive_control_min": 1.0,
+        "adaptive_scale_strategy_type": "ramp_until_fail",
+        "adaptive_scale_step_policy": "sla_margin",
+        "adaptive_scale_base_step": 10,
+        "adaptive_scale_max_step_multiplier": 4,
+        "adaptive_scale_step_percent": 25.0,
+        "name": "warmup",
+        "kind": "warmup",
+        "type": "concurrency",
+        "exclude_from_results": true,
+        "requests": 8,
+        "concurrency": 1,
+        "sla": [],
+        "seamless": false,
+        "trajectory_start_min_ratio": 0.25,
+        "trajectory_start_max_ratio": 0.75,
+        "burst_phase_starts": false
+      },
+      {
+        "adaptive_scale": false,
+        "adaptive_min_completed_requests": 1,
+        "adaptive_control_variable": "concurrency",
+        "adaptive_control_min": 1.0,
+        "adaptive_scale_strategy_type": "ramp_until_fail",
+        "adaptive_scale_step_policy": "sla_margin",
+        "adaptive_scale_base_step": 10,
+        "adaptive_scale_max_step_multiplier": 4,
+        "adaptive_scale_step_percent": 25.0,
+        "name": "profiling",
+        "kind": "profiling",
+        "type": "concurrency",
+        "exclude_from_results": false,
+        "requests": 240,
+        "concurrency": 1,
+        "sla": [],
+        "seamless": false,
+        "trajectory_start_min_ratio": 0.25,
+        "trajectory_start_max_ratio": 0.75,
+        "burst_phase_starts": false
+      }
+    ],
+    "artifacts": {
+      "dir": "/home/adutt/multi_modal_parallelism/results/sweeps/spec_bench_v100_car_quick/mamba-2.8b/tp4/part_20261226T123825Z/concurrency_1",
+      "summary": [
+        "json"
+      ],
+      "records": [
+        "jsonl"
+      ],
+      "raw": false,
+      "trace": false,
+      "show_trace_timing": false,
+      "user_files": [],
+      "auto_plot": false,
+      "plot_required": false,
+      "export_outputs_json": false
+    },
+    "tokenizer": {
+      "revision": "main",
+      "trust_remote_code": false,
+      "apply_chat_template": false
+    },
+    "gpu_telemetry": {
+      "enabled": true,
+      "urls": [],
+      "collector": "dcgm",
+      "mode": "summary"
+    },
+    "server_metrics": {
+      "enabled": true,
+      "urls": [],
+      "formats": [
+        "json",
+        "csv"
+      ],
+      "discovery": {
+        "mode": "auto",
+        "timeout_seconds": 30.0
+      }
+    },
+    "network_latency": {
+      "enabled": false,
+      "ping_interval": 1.0
+    },
+    "otel": {
+      "stream_metrics_enabled": true,
+      "stream_timing_enabled": true,
+      "custom_resource_attributes": {}
+    },
+    "mlflow": {
+      "experiment": "aiperf"
+    },
+    "wandb": {},
+    "runtime": {
+      "ui": "simple",
+      "service_run_type": "multiprocessing"
+    },
+    "logging": {
+      "level": "INFO"
+    },
+    "metrics": {},
+    "unsafe_override": false
+  }
+}

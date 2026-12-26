@@ -193,3 +193,31 @@ Consequences for the V100 campaign:
   or (c) add a cuBLAS expert loop as the MoE backend for compute capability 7.x in the fork (both arms,
   about 9x better than the Triton kernel at one token, still 34 ms per step for Nemotron).
 - Recommendation: (b) for the V100 results now, (a) for the MoE models later.
+
+## 11. Custom all-reduce for the split: quick A/B on Mamba-2.8B (2026-12-26 12:38-12:57 UTC)
+
+Run tag `spec_bench_v100_car_quick`: the three layouts at concurrency 1, 8 and 64 with 240 requests per level
+(8 warm-up), everything else as in the campaign; servers now log `['CUSTOM', 'PYNCCL']` for `mamba_pair:0` and
+`mamba_branch:0`. "old" = the campaign of section 9 (PyNCCL for the split's collectives, 960 requests per level).
+
+| c | layout | out tok/s | old | ITL ms | old | request p95 s | old | tok/s vs TP-4 | old |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | tp4 | 186 | 187 | 4.74 | 4.74 | 0.69 | 0.69 | 1.00x | 1.00x |
+| 1 | split2p2rot | 168 | 86 | 5.44 | 11.12 | 0.82 | 1.52 | 0.90x | 0.46x |
+| 1 | split2p2 | 163 | 84 | 5.48 | 11.29 | 0.82 | 1.54 | 0.87x | 0.45x |
+| 8 | tp4 | 897 | 892 | 7.05 | 7.11 | 1.42 | 1.34 | 1.00x | 1.00x |
+| 8 | split2p2rot | 820 | 486 | 7.58 | 14.72 | 1.65 | 2.45 | 0.91x | 0.54x |
+| 8 | split2p2 | 782 | 442 | 7.73 | 16.07 | 1.69 | 2.59 | 0.87x | 0.50x |
+| 64 | tp4 | 2561 | 2601 | 14.34 | 14.75 | 3.76 | 4.44 | 1.00x | 1.00x |
+| 64 | split2p2rot | 1680 | 1515 | 20.84 | 36.21 | 5.93 | 7.96 | 0.66x | 0.58x |
+| 64 | split2p2 | 1737 | 1321 | 22.51 | 41.92 | 7.56 | 8.27 | 0.68x | 0.51x |
+
+- The collective backend was most of the gap at low concurrency: per decode step the split's 160 two-rank
+  collectives cost 11.12 - 5.44 = 5.7 ms on PyNCCL and about 0.7 ms on the custom kernel (TP-4's 128 four-rank
+  ones are inside its 4.74 ms). TP-4 reproduces within 1-2 % between the two runs.
+- At c = 64 the split still loses a third: ITL 20.8 vs 14.3 ms. That is the per-layer cost of the SSM role's
+  doubled channel width (state traffic, conv, x_proj, dt_proj on 2560 channels) and the duplicated out_proj,
+  i.e. hypotheses H2 and H3 of `docs/decode_kernel_study_2026-12-26.md`; the traces quantify them. TTFT at 64 is
+  not comparable between the two runs (240 requests = four rounds, dominated by the opening burst).
+- Rotation vs fixed roles is within noise at these request counts; the full rerun (`spec_bench_v100_car`, 960
+  per level, all nine levels) decides.
