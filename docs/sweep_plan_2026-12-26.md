@@ -140,3 +140,25 @@ Consequences: (1) the sweep stays as agreed (TP with its production collective p
 quantify how much of the gap is the collective backend rather than the placement; it is not run unless requested;
 (3) a custom-all-reduce-class kernel for the pair PRODUCT and the role SUM is the obvious optimisation for the split
 on NVLink hardware (the "kernel optimisations" phase).
+
+## 9. Interim result: Mamba-2.8B complete (2026-12-26 08:16 UTC, 27 cells)
+
+Full tables: `results/sweeps/spec_bench_v100/analysis/report.md` (interim run of `profiling.analyze`).
+
+| c | TP-4 tok/s | split2p2rot tok/s (vs TP) | split2p2 tok/s (vs TP) | TP-4 ITL ms | rot ITL ms | TP-4 p95 req s | rot p95 req s |
+|---|---|---|---|---|---|---|---|
+| 1 | 186.5 | 86.1 (0.46x) | 84.0 (0.45x) | 4.74 | 11.12 | 0.69 | 1.52 |
+| 4 | 528.6 | 263.0 (0.50x) | 238.8 (0.45x) | 6.12 | 13.98 | 1.08 | 2.11 |
+| 16 | 1523.6 | 769.2 (0.50x) | 709.3 (0.47x) | 7.70 | 18.27 | 1.75 | 3.35 |
+| 64 | 2601.0 | 1514.7 (0.58x) | 1320.5 (0.51x) | 14.75 | 36.21 | 4.44 | 7.96 |
+| 256 | 3085.5 | 1859.1 (0.60x) | 1855.2 (0.60x) | 51.63 | 91.52 | 10.62 | 20.15 |
+
+- Throughput and ITL: the split delivers 0.45-0.60x of TP-4 at every level; the gap is the per-step collective
+  cost (section 8: custom all-reduce inside the TP-4 graph vs NCCL for the split's PRODUCT and SUM; Mamba-2.8B has
+  64 mixers per step, so this dominates). TTFT is the one metric where the rotated split is ahead at most levels
+  (+3 to +37% on the mean up to c=128).
+- **Cache slots (the rotation argument holds):** `kv_cache_size_tokens` is 37.3 M for TP-4, 36.1 M for the rotated
+  split (0.97x) and 17.9 M for Hazem's fixed-role split (0.48x). Fixed roles put all 64 Mamba states on the two SSM
+  ranks at double width; rotation gives every rank 32 layers at double width, i.e. TP's footprint, while gate ranks
+  of the fixed split sit idle. The per-rank probe (`cache_slots.py`, run at the end of the campaign) gives the
+  same picture in sequence slots.
