@@ -1,0 +1,133 @@
+{
+  "gpu": "Tesla V100-SXM2-32GB",
+  "capability": "7.0",
+  "torch": "2.11.0+cu126",
+  "triton": "3.6.0",
+  "dtype": "float16",
+  "experts_local": 32,
+  "global_experts": 128,
+  "topk": 6,
+  "hidden": 2688,
+  "inter": 1856,
+  "moe_layers_per_step": 23,
+  "rows": [
+    {
+      "tokens": 1,
+      "active_experts": 6,
+      "default_config": {
+        "BLOCK_SIZE_M": 16,
+        "BLOCK_SIZE_N": 64,
+        "BLOCK_SIZE_K": 128,
+        "GROUP_SIZE_M": 1,
+        "SPLIT_K": 1,
+        "num_warps": 4,
+        "num_stages": 4
+      },
+      "fused_moe_us": 13022.208213806152,
+      "cublas_loop_us": 1479.6799421310425,
+      "fused_moe_gbps": 13.791931833004059,
+      "cublas_loop_gbps": 121.37855145980903,
+      "weight_mib_touched": 171.28125,
+      "max_abs_err": 0.0009765625,
+      "fused_per_step_ms": 299.5107889175415,
+      "cublas_per_step_ms": 34.03263866901398
+    },
+    {
+      "tokens": 4,
+      "active_experts": 19,
+      "default_config": {
+        "BLOCK_SIZE_M": 16,
+        "BLOCK_SIZE_N": 64,
+        "BLOCK_SIZE_K": 128,
+        "GROUP_SIZE_M": 1,
+        "SPLIT_K": 1,
+        "num_warps": 4,
+        "num_stages": 4
+      },
+      "fused_moe_us": 37957.6301574707,
+      "cublas_loop_us": 4502.528190612793,
+      "fused_moe_gbps": 14.983490529849709,
+      "cublas_loop_gbps": 126.31520957175726,
+      "weight_mib_touched": 542.390625,
+      "max_abs_err": 0.00146484375,
+      "fused_per_step_ms": 873.0254936218262,
+      "cublas_per_step_ms": 103.55814838409424
+    },
+    {
+      "tokens": 16,
+      "active_experts": 29,
+      "default_config": {
+        "BLOCK_SIZE_M": 16,
+        "BLOCK_SIZE_N": 64,
+        "BLOCK_SIZE_K": 128,
+        "GROUP_SIZE_M": 1,
+        "SPLIT_K": 1,
+        "num_warps": 4,
+        "num_stages": 4
+      },
+      "fused_moe_us": 57291.77474975586,
+      "cublas_loop_us": 7034.8801612854,
+      "fused_moe_gbps": 15.151799290415578,
+      "cublas_loop_gbps": 123.39563035873907,
+      "weight_mib_touched": 827.859375,
+      "max_abs_err": 0.001953125,
+      "fused_per_step_ms": 1317.7108192443848,
+      "cublas_per_step_ms": 161.8022437095642
+    },
+    {
+      "tokens": 64,
+      "active_experts": 32,
+      "default_config": {
+        "BLOCK_SIZE_M": 32,
+        "BLOCK_SIZE_N": 64,
+        "BLOCK_SIZE_K": 128,
+        "GROUP_SIZE_M": 1,
+        "SPLIT_K": 1,
+        "num_warps": 4,
+        "num_stages": 3
+      },
+      "fused_moe_us": 106383.36181640625,
+      "cublas_loop_us": 7709.695816040039,
+      "fused_moe_gbps": 9.003984830382361,
+      "cublas_loop_gbps": 124.24279749236548,
+      "weight_mib_touched": 913.5,
+      "max_abs_err": 0.001953125,
+      "fused_per_step_ms": 2446.8173217773438,
+      "cublas_per_step_ms": 177.3230037689209
+    },
+    {
+      "tokens": 256,
+      "active_experts": 32,
+      "default_config": {
+        "BLOCK_SIZE_M": 64,
+        "BLOCK_SIZE_N": 128,
+        "BLOCK_SIZE_K": 64,
+        "GROUP_SIZE_M": 1,
+        "SPLIT_K": 1,
+        "num_warps": 8,
+        "num_stages": 3
+      },
+      "fused_moe_us": 343631.8664550781,
+      "cublas_loop_us": 7558.144092559814,
+      "fused_moe_gbps": 2.7875010134580163,
+      "cublas_loop_gbps": 126.73404532508515,
+      "weight_mib_touched": 913.5,
+      "max_abs_err": 0.0029296875,
+      "fused_per_step_ms": 7903.532928466797,
+      "cublas_per_step_ms": 173.83731412887573
+    }
+  ],
+  "triton_dot_probe": {
+    "m": 16,
+    "n": 3712,
+    "k": 2688,
+    "triton_us": 141.31200313568115,
+    "cublas_us": 57.34400078654289,
+    "triton_tflops": 2.2594782107322575,
+    "cublas_tflops": 5.567999923628091,
+    "ptx_mma_instructions": 0,
+    "ptx_fma_f32_instructions": 512,
+    "max_abs_err_vs_cublas": 0.125
+  },
+  "timestamp": "2026-12-26T11:25:11+00:00"
+}

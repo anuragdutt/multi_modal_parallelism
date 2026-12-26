@@ -162,3 +162,34 @@ Full tables: `results/sweeps/spec_bench_v100/analysis/report.md` (interim run of
   ranks at double width; rotation gives every rank 32 layers at double width, i.e. TP's footprint, while gate ranks
   of the fixed split sit idle. The per-rank probe (`cache_slots.py`, run at the end of the campaign) gives the
   same picture in sequence slots.
+
+## 10. Campaign stopped at Nemotron (2026-12-26 11:16 UTC): the fused-MoE kernel runs on CUDA cores on Volta
+
+The Nemotron 3 Nano TP-4 server produced 5.2 output tok/s at concurrency 1 (192 ms per token, 325 requests in
+2.5 h) with all four V100s at 100 % utilisation and full CUDA graphs captured, i.e. GPU-bound on kernel time:
+one level would have taken 7.4 h, the three Nemotron layouts about 40 h, more than the hold job has left.
+The operator stopped `run_campaign` and the sweep at 11:16 UTC (both logs carry the note; the partial c=1 level
+restarts on resume). Mamba-2.8B (section 9) is complete and unaffected.
+
+Cause, measured with `profiling/moe_kernel_check.py` on one idle V100 (Tesla V100-SXM2-32GB, Triton 3.6.0,
+`results/kernels/`): Triton 3.x has no tensor-core lowering for compute capability 7.0, so `tl.dot` compiles
+to fp32 FMAs (PTX of a plain Triton GEMM: 0 `mma`, 512 `fma.f32`;
+2.3 TFLOP/s against 5.6 for cuBLAS at M=16). vLLM's `fused_moe_kernel`, which the 23 MoE layers
+of Nemotron (128 experts, top-6, 32 local experts per EP rank) go through, therefore moves
+14 GB/s of expert weights at one token (13.0 ms per layer,
+300 ms per decode step) where a plain cuBLAS loop over the same six experts moves
+121 GB/s (1.5 ms per layer). The gap widens with batch size
+(8.8x at 1 token, 46x at 256). The same kernel serves Qwen3.5-35B-A3B and Jamba, and the Triton attention
+backend (`kernel_unified_attention`) and the FLA chunked GDN kernels also use `tl.dot`; Mamba-2.8B was unaffected
+because Mamba-1 runs CUDA selective-scan and conv kernels.
+
+Consequences for the V100 campaign:
+
+- The three MoE hybrids cannot be measured meaningfully on V100 with the stock Triton MoE path: the step
+  time is the MoE kernel, not the parallelism (the SSM collectives would be ~1 % of it).
+- Decision needed (user): (a) drop the MoE models from the V100 campaign and run them on an Ampere/Hopper
+  box (guppy's A6000s when free; AI-cluster H100 nodes when the queue allows), (b) replace them on V100 with
+  dense hybrids that exercise the same mixer families (Nemotron-H-8B for Mamba-2; a dense Qwen3.5 for GDN)
+  or (c) add a cuBLAS expert loop as the MoE backend for compute capability 7.x in the fork (both arms,
+  about 9x better than the Triton kernel at one token, still 34 ms per step for Nemotron).
+- Recommendation: (b) for the V100 results now, (a) for the MoE models later.
