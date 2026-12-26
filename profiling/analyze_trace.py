@@ -300,6 +300,8 @@ def md_table(df: pd.DataFrame, cols: list[str], nd: dict | None = None) -> str:
         cells = []
         for c in cols:
             v = r[c]
+            if isinstance(v, (float, np.floating)) and nd.get(c, 1) == 0 and not np.isnan(v):
+                v = int(round(v))
             cells.append(fmt(v, nd.get(c, 1)) if isinstance(v, (float, np.floating)) else str(v))
         lines.append("| " + " | ".join(cells) + " |")
     return "\n".join(lines)
@@ -363,6 +365,7 @@ def main(argv=None) -> int:
                                                gap_us=("gap_us", "mean"), kernels=("n_kernels", "mean"),
                                                collective_us=("collective_us", "mean"),
                                                graph_kernels=("n_graph_kernels", "mean")).reset_index()
+            per_rank["rank"] = per_rank["rank"].astype(int)
             summary.append({"layout": meta["layout"], "batch": meta["batch_size"], "mode": meta["mode"],
                             "decode_steps": int(dec["step"].nunique()) if len(dec) else 0,
                             "matched_fraction": float(tr.ops["matched"].mean()) if len(tr.ops) else 0.0,
