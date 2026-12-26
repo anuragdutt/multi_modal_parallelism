@@ -140,10 +140,24 @@ Split, gate-role layer: norm | in_proj (z half) `Kernel2` ~25 + `splitKreduce` |
   carries a `splitKreduce_kernel` (2.3-4.1 us); the strided copy before the scan costs 6.1-7.5 us per layer;
   the 13 MB in_proj GEMM reaches 440-530 GB/s of the V100's 900. None of these is specific to the split.
 
-### 3.5 Layer segments
+### 3.5 Layer segments (steps cut at the pre-mixer norm kernel; mean per layer, rank 0; `layer_segments.csv`)
 
-(filled from `layer_segments.csv` after the analysis re-run: SSM-role and gate-role layer span, collective
-share and kernel count per role and batch size.)
+| | B=1 TP-4 | B=1 SSM role | B=1 gate role | B=8 TP-4 | B=8 SSM role | B=8 gate role | B=64 TP-4 | B=64 SSM role | B=64 gate role |
+|---|---|---|---|---|---|---|---|---|---|
+| layer span, us | 86.0 | 97.6 | 93.3 | 119.1 | 126.8 | 120.0 | 151.1 | 199.1 | 187.7 |
+| kernels outside collectives, us | 69.3 | 78.9 | 50.9 | 100.7 | 103.2 | 66.4 | 117.9 | 147.0 | 97.4 |
+| of which GEMM, us | 49.2 | 59.4 | 42.0 | 79.8 | 82.3 | 58.8 | 87.8 | 109.1 | 88.9 |
+| of which scan + conv, us | 8.0 | 7.8 | 0 | 8.8 | 9.2 | 0 | 16.7 | 25.7 | 0 |
+| inside collectives, us (launches) | 11.8 (2) | 13.9 (3) | 40.2 (2) | 12.6 (2) | 17.6 (3) | 50.4 (2) | 27.8 (2) | 47.1 (3) | 88.2 (2) |
+| launches per layer | 12 | 12 | 6 | 13 | 14 | 8 | 12 | 12 | 6 |
+
+Under rotation each rank alternates the two roles, so a rank's step is 32 SSM-role layers plus 32 gate-role
+layers, and the gate-role layer lasts as long as its partner's SSM-role layer because the gate rank waits in
+the PRODUCT join (its own kernels take 51 / 66 / 97 us, the rest of its 40 / 50 / 88 us "collective" time is
+that wait). The split's critical path per layer is therefore the SSM-role layer: +11.6 us (+13 %) at B=1,
++7.7 us (+6 %) at B=8, +48 us (+32 %) at B=64 against the TP-4 layer, of which the third collective costs
++2 / +5 / +19 us (the last figure includes skew between the two SSM ranks), the GEMMs +10 / +2.5 / +21 us (the
+duplicated out_proj, offset at B=8 by the split's better x_proj kernel) and scan + conv 0 / +0.4 / +9 us.
 
 ## 4. Optimisations, ranked by the decode time they recover (per step, 64 layers, from section 3)
 

@@ -121,6 +121,15 @@ rank 2:
 | triton_red_fused_rms_norm_1 | norm | 1.0 | 3.0 | 3.0 | 0.000 |
 | triton_poi_fused_add_bitwise_and_bitwise_not_bitwise_or_embedding_ge_lt_masked_fill_mul_sub_unsqueeze_0 | elementwise | 1.0 | 2.6 | 2.6 | 0.000 |
 
+### layer segments (split at the pre-mixer norm), mean per layer; parity 0/1 = alternating roles under rotation
+
+| rank | parity | segments_per_step | span_us | busy_us | non_collective_us | collective_us | n_collectives | n_ops | gemm_us | ssm_conv_us |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0.0 | 0.0 | 32 | 97.6 | 92.8 | 78.9 | 13.9 | 3.0 | 12 | 59.4 | 7.8 |
+| 0.0 | 1.0 | 31 | 93.3 | 91.1 | 50.9 | 40.2 | 2.0 | 6 | 42.0 | 0.0 |
+| 2.0 | 0.0 | 32 | 93.3 | 91.2 | 51.0 | 40.2 | 2.0 | 6 | 42.0 | 0.0 |
+| 2.0 | 1.0 | 31 | 97.5 | 92.4 | 78.4 | 14.1 | 3.0 | 12 | 59.6 | 7.3 |
+
 ### fusion candidates (runs of small memory-bound ops), rank 0
 
 | signature | before | after | n_ops | runs_per_step | us_per_step |
@@ -200,6 +209,15 @@ rank 2:
 | triton_poi_fused_add_bitwise_and_bitwise_not_bitwise_or_embedding_ge_lt_masked_fill_mul_sub_unsqueeze_0 | elementwise | 1.0 | 3.3 | 3.3 | 0.000 |
 | vectorized_gather_kernel | elementwise | 1.0 | 2.6 | 2.6 | 0.000 |
 | _scatter_gather_elementwise_kernel | elementwise | 0.1 | 0.2 | 2.6 | 0.000 |
+
+### layer segments (split at the pre-mixer norm), mean per layer; parity 0/1 = alternating roles under rotation
+
+| rank | parity | segments_per_step | span_us | busy_us | non_collective_us | collective_us | n_collectives | n_ops | gemm_us | ssm_conv_us |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0.0 | 0.0 | 32 | 199.1 | 194.1 | 147.0 | 47.1 | 3.0 | 12 | 109.1 | 25.7 |
+| 0.0 | 1.0 | 31 | 187.7 | 185.6 | 97.4 | 88.2 | 2.0 | 6 | 88.9 | 0.0 |
+| 2.0 | 0.0 | 32 | 195.7 | 193.4 | 98.2 | 95.1 | 2.0 | 6 | 89.8 | 0.0 |
+| 2.0 | 1.0 | 31 | 191.0 | 185.7 | 147.4 | 38.3 | 3.0 | 12 | 109.4 | 25.7 |
 
 ### fusion candidates (runs of small memory-bound ops), rank 0
 
@@ -285,6 +303,15 @@ rank 2:
 | vectorized_gather_kernel | elementwise | 1.0 | 2.1 | 2.1 | 0.000 |
 | triton_poi_fused_add_bitwise_and_bitwise_not_bitwise_or_ge_lt_mul_sub_0 | elementwise | 1.0 | 1.6 | 1.6 | 0.000 |
 | _scatter_gather_elementwise_kernel | elementwise | 0.1 | 0.2 | 2.7 | 0.000 |
+
+### layer segments (split at the pre-mixer norm), mean per layer; parity 0/1 = alternating roles under rotation
+
+| rank | parity | segments_per_step | span_us | busy_us | non_collective_us | collective_us | n_collectives | n_ops | gemm_us | ssm_conv_us |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0.0 | 0.0 | 32 | 915.9 | 908.9 | 62.9 | 846.0 | 2.0 | 10 | 54.6 | 0.0 |
+| 0.0 | 1.0 | 32 | 2,023.6 | 2,011.2 | 88.5 | 1,922.8 | 3.0 | 17 | 70.5 | 7.2 |
+| 2.0 | 0.0 | 32 | 926.8 | 914.2 | 88.9 | 825.3 | 3.0 | 17 | 70.8 | 7.2 |
+| 2.0 | 1.0 | 32 | 2,005.1 | 1,998.0 | 62.5 | 1,935.4 | 2.0 | 10 | 54.0 | 0.0 |
 
 ### fusion candidates (runs of small memory-bound ops), rank 0
 
@@ -409,6 +436,15 @@ rank 2:
 | vectorized_gather_kernel | elementwise | 1.0 | 2.4 | 2.4 | 0.000 |
 | _scatter_gather_elementwise_kernel | elementwise | 0.0 | 0.1 | 2.6 | 0.000 |
 
+### layer segments (split at the pre-mixer norm), mean per layer; parity 0/1 = alternating roles under rotation
+
+| rank | parity | segments_per_step | span_us | busy_us | non_collective_us | collective_us | n_collectives | n_ops | gemm_us | ssm_conv_us |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0.0 | 0.0 | 32 | 126.8 | 120.8 | 103.2 | 17.6 | 3.0 | 14 | 82.3 | 9.2 |
+| 0.0 | 1.0 | 31 | 120.0 | 116.8 | 66.4 | 50.4 | 2.0 | 8 | 58.8 | 0.0 |
+| 2.0 | 0.0 | 32 | 118.0 | 114.5 | 65.8 | 48.7 | 2.0 | 8 | 58.3 | 0.0 |
+| 2.0 | 1.0 | 31 | 128.8 | 120.0 | 103.3 | 16.7 | 3.0 | 14 | 82.3 | 9.2 |
+
 ### fusion candidates (runs of small memory-bound ops), rank 0
 
 | signature | before | after | n_ops | runs_per_step | us_per_step |
@@ -491,6 +527,15 @@ rank 2:
 | triton_red_fused_rms_norm_1 | norm | 1.0 | 3.1 | 3.1 | 0.001 |
 | triton_poi_fused_add_bitwise_and_bitwise_not_bitwise_or_embedding_ge_lt_masked_fill_mul_sub_unsqueeze_0 | elementwise | 1.0 | 2.9 | 2.9 | 0.001 |
 
+### layer segments (split at the pre-mixer norm), mean per layer; parity 0/1 = alternating roles under rotation
+
+| rank | parity | segments_per_step | span_us | busy_us | non_collective_us | collective_us | n_collectives | n_ops | gemm_us | ssm_conv_us |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0.0 | 0.0 | 32 | 86.0 | 81.1 | 69.3 | 11.8 | 2.0 | 12 | 49.2 | 8.0 |
+| 0.0 | 1.0 | 31 | 84.9 | 80.1 | 69.0 | 11.1 | 2.0 | 12 | 49.2 | 7.8 |
+| 2.0 | 0.0 | 32 | 86.0 | 81.1 | 70.0 | 11.1 | 2.0 | 12 | 49.8 | 8.1 |
+| 2.0 | 1.0 | 31 | 85.0 | 80.2 | 69.7 | 10.5 | 2.0 | 12 | 49.8 | 7.9 |
+
 ### fusion candidates (runs of small memory-bound ops), rank 0
 
 | signature | before | after | n_ops | runs_per_step | us_per_step |
@@ -571,6 +616,15 @@ rank 2:
 | triton_poi_fused_add_bitwise_and_bitwise_not_bitwise_or_embedding_ge_lt_masked_fill_mul_sub_unsqueeze_0 | elementwise | 1.0 | 3.5 | 3.5 | 0.000 |
 | vectorized_gather_kernel | elementwise | 1.0 | 2.6 | 2.6 | 0.000 |
 | _scatter_gather_elementwise_kernel | elementwise | 0.0 | 0.1 | 2.6 | 0.000 |
+
+### layer segments (split at the pre-mixer norm), mean per layer; parity 0/1 = alternating roles under rotation
+
+| rank | parity | segments_per_step | span_us | busy_us | non_collective_us | collective_us | n_collectives | n_ops | gemm_us | ssm_conv_us |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0.0 | 0.0 | 32 | 151.1 | 145.7 | 117.9 | 27.8 | 2.0 | 12 | 87.8 | 16.7 |
+| 0.0 | 1.0 | 31 | 152.1 | 146.7 | 119.0 | 27.7 | 2.0 | 12 | 89.2 | 16.4 |
+| 2.0 | 0.0 | 32 | 151.1 | 145.7 | 117.9 | 27.8 | 2.0 | 12 | 87.9 | 16.6 |
+| 2.0 | 1.0 | 31 | 152.1 | 146.7 | 119.1 | 27.6 | 2.0 | 12 | 89.3 | 16.4 |
 
 ### fusion candidates (runs of small memory-bound ops), rank 0
 
@@ -656,6 +710,15 @@ rank 2:
 | rms_norm_kernel | norm | 1.0 | 3.5 | 3.5 | 0.000 |
 | vectorized_gather_kernel | elementwise | 1.0 | 2.1 | 2.1 | 0.000 |
 | triton_poi_fused_add_bitwise_and_bitwise_not_bitwise_or_ge_lt_mul_sub_0 | elementwise | 1.0 | 1.7 | 1.7 | 0.000 |
+
+### layer segments (split at the pre-mixer norm), mean per layer; parity 0/1 = alternating roles under rotation
+
+| rank | parity | segments_per_step | span_us | busy_us | non_collective_us | collective_us | n_collectives | n_ops | gemm_us | ssm_conv_us |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0.0 | 0.0 | 32 | 2,043.8 | 2,031.3 | 81.8 | 1,949.5 | 2.0 | 15 | 65.0 | 6.1 |
+| 0.0 | 1.0 | 32 | 2,035.6 | 2,023.0 | 81.0 | 1,942.0 | 2.0 | 15 | 64.3 | 6.0 |
+| 2.0 | 0.0 | 32 | 2,037.0 | 1,971.3 | 81.6 | 1,889.7 | 2.0 | 15 | 64.9 | 6.1 |
+| 2.0 | 1.0 | 32 | 2,028.8 | 1,962.2 | 80.9 | 1,881.3 | 2.0 | 15 | 64.3 | 6.0 |
 
 ### fusion candidates (runs of small memory-bound ops), rank 0
 
@@ -777,6 +840,15 @@ rank 2:
 | triton_poi_fused_add_bitwise_and_bitwise_not_bitwise_or_embedding_ge_lt_masked_fill_mul_sub_unsqueeze_0 | elementwise | 1.0 | 2.7 | 2.7 | 0.000 |
 | vectorized_gather_kernel | elementwise | 1.0 | 2.4 | 2.4 | 0.000 |
 | _scatter_gather_elementwise_kernel | elementwise | 0.0 | 0.1 | 2.7 | 0.000 |
+
+### layer segments (split at the pre-mixer norm), mean per layer; parity 0/1 = alternating roles under rotation
+
+| rank | parity | segments_per_step | span_us | busy_us | non_collective_us | collective_us | n_collectives | n_ops | gemm_us | ssm_conv_us |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0.0 | 0.0 | 32 | 119.1 | 113.3 | 100.7 | 12.6 | 2.0 | 13 | 79.8 | 8.8 |
+| 0.0 | 1.0 | 31 | 119.1 | 113.4 | 100.9 | 12.5 | 2.0 | 13 | 79.8 | 8.8 |
+| 2.0 | 0.0 | 32 | 119.1 | 113.4 | 100.9 | 12.5 | 2.0 | 13 | 79.9 | 8.8 |
+| 2.0 | 1.0 | 31 | 119.2 | 113.5 | 101.1 | 12.4 | 2.0 | 13 | 79.9 | 8.8 |
 
 ### fusion candidates (runs of small memory-bound ops), rank 0
 
