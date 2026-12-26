@@ -146,3 +146,10 @@ replaced by a venv (`~/mmp-venv`, torch 2.11.0+cu126) with the same editable ins
 specific to the cluster (bootstrap, build inside the hold job, hold-job template, V100 differences: float16 only,
 CUDA 12.6, no flash-attention/FlashInfer, NCCL P2P on, NVML mismatch fix) is in `hpc/orion/README.md`. The guppy
 containers `mmp-sg` and `mmp-dev` were stopped, not removed; `docker start mmp-sg` brings that site back unchanged.
+
+### Kernel changes on orion (csrc/)
+
+`bash hpc/orion/build_incremental.sh` from the login node: CMake + Ninja into `/tmp/<user>-mmp-build/cmake-build-release` with ccache
+(`~/.cache/ccache`, survives job rollovers), `install` target copies the `.so` files into `vllm_fork/vllm` (the editable install).
+First build 60 min on the hold job's 8 CPUs; later ones minutes. Python-only changes need no build. Pull with
+`bash hpc/orion/pull.sh` (handles result files that already exist on orion untracked).
