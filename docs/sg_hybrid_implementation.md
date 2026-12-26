@@ -57,7 +57,19 @@ Hazem's three Mamba-1 files are untouched; his test suite still passes (8/8 on o
 | Nemotron 3 Nano, fp16, CUDA graphs, split2p2rot | served; coherent answers (fp16 graph-vs-eager wording differs on the second prompt); 1389 s startup (torch.compile), capture 9 s; KV cache 827,392 tokens (`results/bench/prompt_check_20261225T231120Z.md`) |
 | Nemotron-H fixture rerun with the final loader code, fp32, TP 2 + TP 4 | 2 passed |
 | Qwen3.5-35B-A3B, fp16, CUDA graphs, split2p2rot | served; same answers as eager and TP-4; 1033 s startup (torch.compile), capture 9 s; KV cache 459,434 tokens (`results/bench/prompt_check_20261225T233824Z.md`) |
-| Qwen3.5-35B-A3B, fp16, CUDA graphs, tp4 | QWEN_TP4_GRAPH_PLACEHOLDER |
+| Qwen3.5-35B-A3B, fp16, CUDA graphs, tp4 | served; 667 s startup; KV cache 513,117 tokens |
+
+## KV capacity at equal memory budget (graph mode, max_model_len 4096, gpu_memory_utilization 0.90, no EP)
+
+| model | tp4 | split2p2rot | ratio |
+|---|---|---|---|
+| Nemotron 3 Nano 30B-A3B (fp32 Mamba state) | 868,864 tokens (212x), attention block 1056 | 827,392 tokens (202x) | 0.95 |
+| Qwen3.5-35B-A3B | 513,117 tokens (125x), attention block 528 | 459,434 tokens (112x), attention block 1056 | 0.90 |
+
+The split's page per layer is twice the TP page (SSM ranks hold a 2x state slice), but under rotation each rank
+owns only half of the mixer layers, so the per-request state footprint is about the same as under TP; the 5-10%
+loss is the doubled attention block (`_align_hybrid_block_size`) and gate-rank memory that the allocator leaves
+unused (design R12). `scripts/sg/run_bench.sh` records these numbers per sweep cell in `kv_capacity.json`.
 
 ## How to run
 
