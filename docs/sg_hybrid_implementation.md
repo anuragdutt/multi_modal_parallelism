@@ -63,6 +63,8 @@ Hazem's three Mamba-1 files are untouched; his test suite still passes (8/8 on o
 | custom all-reduce kernel, 2 GPUs: SUM and PRODUCT, fp16 + fp32, eager + graph (`test_sg_custom_all_reduce.py`) | passed (orion, 2026-12-26) |
 | 2+2 split groups through `MambaSGExchange._reduce`, fixed + rotated, eager + graph, PyNCCL forbidden | 2 passed |
 | Mamba-2.8B prompt check, CUDA graphs: tp4 vs split2p2rot vs split2p2 | identical outputs (`results/bench/prompt_check_20261226T123141Z.md`); servers log `['CUSTOM', 'PYNCCL']` for `mamba_pair:0`, `mamba_branch:0` and `tp:0` |
+| Nemotron-H-8B-Base-8K (dense Mamba-2 hybrid), fp16, eager: tp4 vs split2p2rot vs split2p2 | identical outputs (`results/bench/prompt_check_20261227T072434Z.md`), servers up in 71-97 s (2026-12-27) |
+| Qwen3.5-9B (dense GDN hybrid, VL checkpoint on text prompts), fp16, eager: tp4 vs split2p2rot vs split2p2 | identical outputs (`results/bench/prompt_check_20261227T072950Z.md`), servers up in 163-194 s |
 
 ## KV capacity at equal memory budget (graph mode, max_model_len 4096, gpu_memory_utilization 0.90, no EP)
 
