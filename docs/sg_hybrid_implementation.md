@@ -72,6 +72,8 @@ Hazem's three Mamba-1 files are untouched; his test suite still passes (8/8 on o
 |---|---|---|---|
 | Nemotron 3 Nano 30B-A3B (fp32 Mamba state) | 868,864 tokens (212x), attention block 1056 | 827,392 tokens (202x) | 0.95 |
 | Qwen3.5-35B-A3B | 513,117 tokens (125x), attention block 528 | 459,434 tokens (112x), attention block 1056 | 0.90 |
+| Nemotron-H-8B-Base-8K, dense Mamba-2 hybrid, fp16, graphs | 1,605,632 tokens | 1,581,056 tokens | 0.98 |
+| Qwen3.5-9B, dense GDN hybrid, fp16, graphs | 1,711,010 tokens | 1,560,576 tokens | 0.91 |
 
 The split's page per layer is twice the TP page (SSM ranks hold a 2x state slice), but under rotation each rank
 owns only half of the mixer layers, so the per-request state footprint is about the same as under TP; the 5-10%
