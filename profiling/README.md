@@ -5,6 +5,8 @@ from the login node, or directly from an `ssh ai-orion` shell). Settings live in
 `docs/sweep_plan_2026-12-26.md` for the reasoning and `handover/hazem/` for the originals being reproduced.
 
 ```
+# V100 model set (profiling.config.V100_CAMPAIGN): Mamba-2.8B, Nemotron-H-8B-Base-8K (dense Mamba-2 hybrid), Qwen3.5-9B (dense GDN
+# hybrid); the MoE hybrids are not run on V100 (sweep plan section 10). `python -m profiling.run_campaign` runs the set under spec_bench_v100_car.
 # 1. the sweeps, one model at a time (server per layout, AIPerf over 1..256, 960 requests per level, ignore_eos)
 python -m profiling.sweep --model state-spaces/mamba-2.8b-hf
 python -m profiling.sweep --model nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16
@@ -13,7 +15,7 @@ python -m profiling.sweep --model ai21labs/Jamba-v0.1
 # 2. cache geometry per rank (eager probe), per model and layout
 python -m profiling.cache_slots --model state-spaces/mamba-2.8b-hf --layout tp4      # ... split2p2rot, split2p2
 # 3. tables and charts
-python -m profiling.analyze --run-tag spec_bench_v100
+python -m profiling.analyze --run-tag spec_bench_v100_car            # spec_bench_v100 = the PyNCCL campaign of 2026-12-26
 ```
 
 `python -m profiling.run_campaign` sequences all of the above (remaining sweeps in the order Mamba, Nemotron, Qwen3.5,

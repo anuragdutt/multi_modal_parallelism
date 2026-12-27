@@ -17,10 +17,12 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from profiling.config import DEFAULT_LAYOUTS, LOGS_ROOT, MODELS, RESULTS_ROOT, Environment, model_spec
+from profiling.config import DEFAULT_LAYOUTS, LOGS_ROOT, MODELS, RESULTS_ROOT, V100_CAMPAIGN, Environment, model_spec
 from profiling.sweep import completed_levels, LEVELS
 
-CAMPAIGN_ORDER = ["state-spaces/mamba-2.8b-hf", "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16", "Qwen/Qwen3.5-35B-A3B", "ai21labs/Jamba-v0.1"]
+# Order of the V100 campaign (cheap first). The MoE hybrids (Nemotron 3 Nano, Qwen3.5-35B-A3B, Jamba) are not run on
+# V100 (sweep plan section 10); pass them with --models on an Ampere/Hopper box.
+CAMPAIGN_ORDER = list(V100_CAMPAIGN)
 
 
 def log(msg: str, path: Path) -> None:
@@ -47,7 +49,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--models", nargs="+", default=CAMPAIGN_ORDER)
     ap.add_argument("--layouts", nargs="+", default=DEFAULT_LAYOUTS)
-    ap.add_argument("--run-tag", default="spec_bench_v100")
+    ap.add_argument("--run-tag", default="spec_bench_v100_car", help="spec_bench_v100 = the PyNCCL campaign of 2026-12-26")
     ap.add_argument("--skip-probes", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)

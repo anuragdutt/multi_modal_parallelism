@@ -48,10 +48,20 @@ MODELS: dict[str, ModelSpec] = {
         ModelSpec("state-spaces/mamba-2.8b-hf", "mamba-2.8b", 4096, 0.90, False, "Mamba-1, no MoE"),
         ModelSpec("ai21labs/Jamba-v0.1", "jamba-v0.1", 2048, 0.95, True,
                   "52B total / 12B active; 24 GiB of fp16 weights per 32 GB card, hence 2048 and 0.95"),
+        # MoE hybrids: not measurable on V100 (Triton fused-MoE kernel runs on CUDA cores there, sweep plan
+        # section 10); kept for the Ampere/Hopper run.
         ModelSpec("nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16", "nemotron-3-nano", 4096, 0.90, True, "Mamba-2 hybrid MoE"),
         ModelSpec("Qwen/Qwen3.5-35B-A3B", "qwen3.5-35b-a3b", 4096, 0.90, True, "GDN hybrid MoE"),
+        # Dense hybrids of the same mixer families, the V100 substitutes (user decision 2026-12-27, option b).
+        ModelSpec("nvidia/Nemotron-H-8B-Base-8K", "nemotron-h-8b", 4096, 0.90, False,
+                  "dense Mamba-2 hybrid: 24 Mamba-2 + 24 MLP + 4 attention layers, 15 GiB bf16 weights"),
+        ModelSpec("Qwen/Qwen3.5-9B", "qwen3.5-9b", 4096, 0.90, False,
+                  "dense GDN hybrid: 24 GDN + 8 attention layers, 18 GiB; VL checkpoint served on text prompts"),
     )
 }
+
+# Models of the V100 campaign (`spec_bench_v100_car`): Mamba-1, dense Mamba-2 hybrid, dense GDN hybrid.
+V100_CAMPAIGN = ["state-spaces/mamba-2.8b-hf", "nvidia/Nemotron-H-8B-Base-8K", "Qwen/Qwen3.5-9B"]
 
 SG_BASE = ["--enable-sg-parallel", "--tensor-parallel-ssm-size", "2", "--tensor-parallel-gate-size", "2"]
 LAYOUTS: dict[str, list[str]] = {

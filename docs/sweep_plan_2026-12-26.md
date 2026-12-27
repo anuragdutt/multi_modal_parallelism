@@ -259,3 +259,21 @@ all-reduce. "before" = section 9 (PyNCCL for the split's collectives). Full cell
   half-width states on its two SSM ranks, 5.94 MiB per sequence, 4,572 slots (0.49x).
 - Where the remaining gap comes from, kernel by kernel, and what recovers it:
   `docs/decode_kernel_study_2026-12-26.md` (sections 3-4).
+
+## 13. V100 campaign continued with dense hybrids (user decision 2026-12-27: option b of section 10)
+
+The MoE hybrids leave the V100 campaign (to be run on an Ampere/Hopper box later); the same mixer families are
+measured with dense models under the custom all-reduce tag `spec_bench_v100_car`, so the V100 set is Mamba-1,
+Mamba-2 and GDN with one collective backend:
+
+| model | role | layers | weights | notes |
+|---|---|---|---|---|
+| `state-spaces/mamba-2.8b-hf` | Mamba-1 | 64 Mamba | 5.3 GiB | complete (section 12) |
+| `nvidia/Nemotron-H-8B-Base-8K` | dense Mamba-2 hybrid | 24 Mamba-2 (128 heads x 64, d_state 128, 8 groups) + 24 MLP + 4 attention | 15.1 GiB bf16, served fp16 | `NemotronHForCausalLM`, the class the SG fixture tests used |
+| `Qwen/Qwen3.5-9B` | dense GDN hybrid | 24 GDN (32 value heads x 128, 16 key heads) + 8 attention | 18.0 GiB | `Qwen3_5ForConditionalGeneration` served on text prompts; the size-class match to Nemotron-H-8B (the 27B dense exists as a heavier point) |
+
+Procedure unchanged (section 2): three layouts, nine levels, 960 requests per level, ignore_eos, CUDA graphs,
+max_model_len 4096, max_num_seqs 256, gpu_memory_utilization 0.90, no EP (dense). Order: Nemotron-H-8B, then
+Qwen3.5-9B; cache probes and the analysis follow in `run_campaign`. Known V100 caveat for both arms: the Triton
+attention kernel and the FLA chunk kernels (GDN prefill) run on CUDA cores (section 10), which lengthens
+prefill/TTFT equally for TP-4 and the split; decode kernels (Mamba-2 SSU, GDN fused recurrent) are elementwise.
