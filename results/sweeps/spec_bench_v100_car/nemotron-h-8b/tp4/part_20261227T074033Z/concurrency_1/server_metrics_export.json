@@ -1,0 +1,3694 @@
+{
+  "schema_version": "1.1",
+  "aiperf_version": "0.14.0",
+  "benchmark_id": "450e48fcfb5b4a989c17b64b10738aa1",
+  "summary": {
+    "endpoints_configured": [
+      "http://127.0.0.1:8000/metrics"
+    ],
+    "endpoints_successful": [
+      "http://127.0.0.1:8000/metrics"
+    ],
+    "start_time": "2026-12-27T07:54:04.097338",
+    "end_time": "2026-12-27T08:09:12.820822",
+    "endpoint_info": {
+      "http://127.0.0.1:8000/metrics": {
+        "total_fetches": 2774,
+        "first_fetch_ns": 1798358024418001027,
+        "last_fetch_ns": 1798358954838735191,
+        "avg_fetch_latency_ms": 12.121650546503243,
+        "unique_updates": 2774,
+        "first_update_ns": 1798358024418001027,
+        "last_update_ns": 1798358954838735191,
+        "duration_seconds": 930.420734164,
+        "avg_update_interval_ms": 335.528573445366,
+        "median_update_interval_ms": 333.365551
+      }
+    },
+    "phase_time_ranges": {
+      "profiling": {
+        "start_ns": 1798358044097338276,
+        "end_ns": 1798358952820822294
+      },
+      "warmup": {
+        "start_ns": 1798358031347874751,
+        "end_ns": 1798358044048659154
+      }
+    }
+  },
+  "metrics_phase": "profiling",
+  "metrics": {
+    "http_request_duration_highr_seconds": {
+      "type": "histogram",
+      "description": "Latency with many buckets but no API specific labels. Made for more accurate percentile calculations.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "count": 960,
+            "sum": 903.8142711725086,
+            "avg": 0.9414731991380297,
+            "count_rate": 1.0540299299012135,
+            "sum_rate": 0.9923409300913288,
+            "p1_estimate": 0.891396001625928,
+            "p5_estimate": 0.8953831093172697,
+            "p10_estimate": 0.9003669939314468,
+            "p25_estimate": 0.9153186477739781,
+            "p50_estimate": 0.9402380708448637,
+            "p75_estimate": 0.9651574939157492,
+            "p90_estimate": 0.9801091477582806,
+            "p95_estimate": 0.9850930323724577,
+            "p99_estimate": 1.0192251778511057
+          },
+          "buckets": {
+            "0.01": 0,
+            "0.025": 0,
+            "0.05": 0,
+            "0.075": 0,
+            "0.1": 0,
+            "0.25": 0,
+            "0.5": 0,
+            "0.75": 0,
+            "1.0": 939,
+            "1.5": 959,
+            "2.0": 960,
+            "2.5": 960,
+            "3.0": 960,
+            "3.5": 960,
+            "4.0": 960,
+            "4.5": 960,
+            "5.0": 960,
+            "7.5": 960,
+            "10.0": 960,
+            "30.0": 960,
+            "60.0": 960,
+            "+Inf": 960
+          }
+        }
+      ]
+    },
+    "http_request_duration_seconds": {
+      "type": "histogram",
+      "description": "Latency with only few buckets by handler. Made to be only used if aggregation by handler is important.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "handler": "/v1/completions",
+            "method": "POST"
+          },
+          "stats": {
+            "count": 960,
+            "sum": 903.8142711725086,
+            "avg": 0.9414731991380297,
+            "count_rate": 1.0540299299012135,
+            "sum_rate": 0.9923409300913288,
+            "p1_estimate": 0.891396001625928,
+            "p5_estimate": 0.8953831093172697,
+            "p10_estimate": 0.9003669939314468,
+            "p25_estimate": 0.9153186477739781,
+            "p50_estimate": 0.9402380708448637,
+            "p75_estimate": 0.9651574939157492,
+            "p90_estimate": 0.9801091477582806,
+            "p95_estimate": 0.9850930323724577,
+            "p99_estimate": 1.0473660545194785
+          },
+          "buckets": {
+            "0.1": 0,
+            "0.5": 0,
+            "1.0": 939,
+            "+Inf": 960
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "handler": "/v1/models",
+            "method": "GET"
+          },
+          "stats": {
+            "count": 0
+          },
+          "buckets": {
+            "0.1": 0,
+            "0.5": 0,
+            "1.0": 0,
+            "+Inf": 0
+          }
+        }
+      ]
+    },
+    "http_requests": {
+      "type": "counter",
+      "description": "Total number of requests by method, status and handler.",
+      "unit": "requests",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "handler": "/v1/completions",
+            "method": "POST",
+            "status": "2xx"
+          },
+          "stats": {
+            "total": 960.0,
+            "rate": 1.0540299299012135
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "handler": "/v1/models",
+            "method": "GET",
+            "status": "2xx"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "process_cpu_seconds": {
+      "type": "counter",
+      "description": "Total user and system CPU time spent in seconds.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "total": 95.66,
+            "rate": 0.10502969072328133
+          }
+        }
+      ]
+    },
+    "process_max_fds": {
+      "type": "gauge",
+      "description": "Maximum number of open file descriptors.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "avg": 65535.0,
+            "min": 65535.0,
+            "max": 65535.0,
+            "std": 0.0,
+            "p1": 65535.0,
+            "p5": 65535.0,
+            "p10": 65535.0,
+            "p25": 65535.0,
+            "p50": 65535.0,
+            "p75": 65535.0,
+            "p90": 65535.0,
+            "p95": 65535.0,
+            "p99": 65535.0
+          }
+        }
+      ]
+    },
+    "process_open_fds": {
+      "type": "gauge",
+      "description": "Number of open file descriptors.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "avg": 55.0,
+            "min": 55.0,
+            "max": 55.0,
+            "std": 0.0,
+            "p1": 55.0,
+            "p5": 55.0,
+            "p10": 55.0,
+            "p25": 55.0,
+            "p50": 55.0,
+            "p75": 55.0,
+            "p90": 55.0,
+            "p95": 55.0,
+            "p99": 55.0
+          }
+        }
+      ]
+    },
+    "process_resident_memory_bytes": {
+      "type": "gauge",
+      "description": "Resident memory size in bytes.",
+      "unit": "bytes",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "avg": 1397140226.623719,
+            "min": 1394475008.0,
+            "max": 1398013952.0,
+            "std": 1076672.0283731506,
+            "p1": 1394475008.0,
+            "p5": 1394475008.0,
+            "p10": 1395064832.0,
+            "p25": 1397424128.0,
+            "p50": 1397424128.0,
+            "p75": 1398013952.0,
+            "p90": 1398013952.0,
+            "p95": 1398013952.0,
+            "p99": 1398013952.0
+          }
+        }
+      ]
+    },
+    "process_start_time_seconds": {
+      "type": "gauge",
+      "description": "Start time of the process since unix epoch in seconds.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "avg": 1798357233.5400004,
+            "min": 1798357233.54,
+            "max": 1798357233.54,
+            "std": 4.769244510474633e-7,
+            "p1": 1798357233.54,
+            "p5": 1798357233.54,
+            "p10": 1798357233.54,
+            "p25": 1798357233.54,
+            "p50": 1798357233.54,
+            "p75": 1798357233.54,
+            "p90": 1798357233.54,
+            "p95": 1798357233.54,
+            "p99": 1798357233.54
+          }
+        }
+      ]
+    },
+    "process_virtual_memory_bytes": {
+      "type": "gauge",
+      "description": "Virtual memory size in bytes.",
+      "unit": "bytes",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "avg": 7441313792.0,
+            "min": 7441313792.0,
+            "max": 7441313792.0,
+            "std": 0.0,
+            "p1": 7441313792.0,
+            "p5": 7441313792.0,
+            "p10": 7441313792.0,
+            "p25": 7441313792.0,
+            "p50": 7441313792.0,
+            "p75": 7441313792.0,
+            "p90": 7441313792.0,
+            "p95": 7441313792.0,
+            "p99": 7441313792.0
+          }
+        }
+      ]
+    },
+    "python_gc_collections": {
+      "type": "counter",
+      "description": "Number of times this generation was collected",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "0"
+          },
+          "stats": {
+            "total": 15.0,
+            "rate": 0.01646921765470646
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "1"
+          },
+          "stats": {
+            "total": 1.0,
+            "rate": 0.0010979478436470974
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "2"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "python_gc_objects_collected": {
+      "type": "counter",
+      "description": "Objects collected during gc",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "0"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "1"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "2"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "python_gc_objects_uncollectable": {
+      "type": "counter",
+      "description": "Uncollectable objects found during GC",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "0"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "1"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "2"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "python_info": {
+      "type": "gauge",
+      "description": "Python platform information",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "implementation": "CPython",
+            "major": "3",
+            "minor": "12",
+            "patchlevel": "16",
+            "version": "3.12.16"
+          },
+          "stats": {
+            "avg": 1.0,
+            "min": 1.0,
+            "max": 1.0,
+            "std": 0.0,
+            "p1": 1.0,
+            "p5": 1.0,
+            "p10": 1.0,
+            "p25": 1.0,
+            "p50": 1.0,
+            "p75": 1.0,
+            "p90": 1.0,
+            "p95": 1.0,
+            "p99": 1.0
+          }
+        }
+      ]
+    },
+    "vllm:cache_config_info": {
+      "type": "gauge",
+      "description": "Information of the LLMEngine CacheConfig",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "_block_size_resolved": "True",
+            "block_size": "1040",
+            "cache_dtype": "auto",
+            "calculate_kv_scales": "False",
+            "enable_prefix_caching": "False",
+            "engine": "0",
+            "gpu_memory_utilization": "0.9",
+            "is_attention_free": "False",
+            "kv_cache_dtype_skip_layers": "[]",
+            "kv_cache_max_concurrency": "392.0",
+            "kv_cache_memory_bytes": "None",
+            "kv_cache_size_tokens": "1605632",
+            "kv_offloading_backend": "native",
+            "kv_offloading_size": "None",
+            "kv_sharing_fast_prefill": "False",
+            "mamba_block_size": "4096",
+            "mamba_cache_dtype": "auto",
+            "mamba_cache_mode": "none",
+            "mamba_page_size_padded": "None",
+            "mamba_ssm_cache_dtype": "float32",
+            "num_cpu_blocks": "None",
+            "num_gpu_blocks": "3920",
+            "num_gpu_blocks_override": "None",
+            "prefix_caching_hash_algo": "sha256",
+            "prefix_match_unit": "None",
+            "skip_page_size_padded": "None",
+            "sliding_window": "None",
+            "user_specified_block_size": "False",
+            "user_specified_mamba_block_size": "False"
+          },
+          "stats": {
+            "avg": 1.0,
+            "min": 1.0,
+            "max": 1.0,
+            "std": 0.0,
+            "p1": 1.0,
+            "p5": 1.0,
+            "p10": 1.0,
+            "p25": 1.0,
+            "p50": 1.0,
+            "p75": 1.0,
+            "p90": 1.0,
+            "p95": 1.0,
+            "p99": 1.0
+          }
+        }
+      ]
+    },
+    "vllm:e2e_request_latency_seconds": {
+      "type": "histogram",
+      "description": "Histogram of e2e request latency in seconds.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 960,
+            "sum": 902.5496640205383,
+            "avg": 0.940155900021394,
+            "count_rate": 1.0540299299012135,
+            "sum_rate": 0.9909524573957623,
+            "p1_estimate": 0.8899727825870735,
+            "p5_estimate": 0.8939704478766329,
+            "p10_estimate": 0.8989675294885824,
+            "p25_estimate": 0.9139587743244306,
+            "p50_estimate": 0.9389441823841775,
+            "p75_estimate": 0.9639295904439247,
+            "p90_estimate": 0.9789208352797729,
+            "p95_estimate": 0.9839179168917223,
+            "p99_estimate": 1.0170703554195761
+          },
+          "buckets": {
+            "0.3": 0,
+            "0.5": 0,
+            "0.8": 0,
+            "1.0": 940,
+            "1.5": 959,
+            "2.0": 960,
+            "2.5": 960,
+            "5.0": 960,
+            "10.0": 960,
+            "15.0": 960,
+            "20.0": 960,
+            "30.0": 960,
+            "40.0": 960,
+            "50.0": 960,
+            "60.0": 960,
+            "120.0": 960,
+            "240.0": 960,
+            "480.0": 960,
+            "960.0": 960,
+            "1920.0": 960,
+            "7680.0": 960,
+            "+Inf": 960
+          }
+        }
+      ]
+    },
+    "vllm:engine_sleep_state": {
+      "type": "gauge",
+      "description": "Engine sleep state; awake = 0 means engine is sleeping; awake = 1 means engine is awake; weights_offloaded = 1 means sleep level 1; discard_all = 1 means sleep level 2.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K",
+            "sleep_state": "awake"
+          },
+          "stats": {
+            "avg": 1.0,
+            "min": 1.0,
+            "max": 1.0,
+            "std": 0.0,
+            "p1": 1.0,
+            "p5": 1.0,
+            "p10": 1.0,
+            "p25": 1.0,
+            "p50": 1.0,
+            "p75": 1.0,
+            "p90": 1.0,
+            "p95": 1.0,
+            "p99": 1.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K",
+            "sleep_state": "discard_all"
+          },
+          "stats": {
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.0,
+            "p50": 0.0,
+            "p75": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K",
+            "sleep_state": "weights_offloaded"
+          },
+          "stats": {
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.0,
+            "p50": 0.0,
+            "p75": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:estimated_flops_per_gpu": {
+      "type": "counter",
+      "description": "Estimated number of floating point operations per GPU (for Model Flops Utilization calculations).",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:estimated_read_bytes_per_gpu": {
+      "type": "counter",
+      "description": "Estimated number of bytes read from memory per GPU (for Model Flops Utilization calculations).",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:estimated_write_bytes_per_gpu": {
+      "type": "counter",
+      "description": "Estimated number of bytes written to memory per GPU (for Model Flops Utilization calculations).",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:external_prefix_cache_hits": {
+      "type": "counter",
+      "description": "External prefix cache hits from KV connector cross-instance cache sharing, in terms of number of cached tokens.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:external_prefix_cache_queries": {
+      "type": "counter",
+      "description": "External prefix cache queries from KV connector cross-instance cache sharing, in terms of number of queried tokens.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:generation_tokens": {
+      "type": "counter",
+      "description": "Number of generation tokens processed.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 122880.0,
+            "rate": 134.91583102735532
+          }
+        }
+      ]
+    },
+    "vllm:inter_token_latency_seconds": {
+      "type": "histogram",
+      "description": "Histogram of inter-token latency in seconds.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 121920,
+            "sum": 845.4928963202983,
+            "avg": 0.0069348170629945725,
+            "count_rate": 133.8618010974541,
+            "sum_rate": 0.9283071023338104,
+            "p1_estimate": 0.004490231487190541,
+            "p5_estimate": 0.004695046053025333,
+            "p10_estimate": 0.004951064260318824,
+            "p25_estimate": 0.005719118882199292,
+            "p50_estimate": 0.006999209918666741,
+            "p75_estimate": 0.00827930095513419,
+            "p90_estimate": 0.008567526068539865,
+            "p95_estimate": 0.008572671220138425,
+            "p99_estimate": 0.00857678734141727
+          },
+          "buckets": {
+            "0.01": 121494,
+            "0.025": 121920,
+            "0.05": 121920,
+            "0.075": 121920,
+            "0.1": 121920,
+            "0.15": 121920,
+            "0.2": 121920,
+            "0.3": 121920,
+            "0.4": 121920,
+            "0.5": 121920,
+            "0.75": 121920,
+            "1.0": 121920,
+            "2.5": 121920,
+            "5.0": 121920,
+            "7.5": 121920,
+            "10.0": 121920,
+            "20.0": 121920,
+            "40.0": 121920,
+            "80.0": 121920,
+            "+Inf": 121920
+          }
+        }
+      ]
+    },
+    "vllm:iteration_tokens_total": {
+      "type": "histogram",
+      "description": "Histogram of number of tokens per engine_step.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 122880,
+            "sum": 385500.0,
+            "avg": 3.13720703125,
+            "count_rate": 134.91583102735532,
+            "sum_rate": 423.25889372595606,
+            "p1_estimate": 0.06592156559042425,
+            "p5_estimate": 0.10623441204973608,
+            "p10_estimate": 0.15662547012387584,
+            "p25_estimate": 0.3077986443462951,
+            "p50_estimate": 0.559753934716994,
+            "p75_estimate": 0.8117092250876929,
+            "p90_estimate": 0.9628823993101123,
+            "p95_estimate": 1.0,
+            "p99_estimate": 1.0
+          },
+          "buckets": {
+            "1.0": 121920,
+            "8.0": 121920,
+            "16.0": 122074,
+            "32.0": 122214,
+            "64.0": 122436,
+            "128.0": 122534,
+            "256.0": 122558,
+            "512.0": 122606,
+            "1024.0": 122842,
+            "2048.0": 122880,
+            "4096.0": 122880,
+            "8192.0": 122880,
+            "16384.0": 122880,
+            "+Inf": 122880
+          }
+        }
+      ]
+    },
+    "vllm:kv_cache_usage_perc": {
+      "type": "gauge",
+      "description": "KV-cache usage. 1 means 100 percent usage.",
+      "unit": "ratio",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "avg": 0.0016704480966511623,
+            "min": 0.0,
+            "max": 0.0020413370757846883,
+            "std": 0.0004634002765913513,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0017861699413115328,
+            "p25": 0.0017861699413115328,
+            "p50": 0.0017861699413115328,
+            "p75": 0.0017861699413115328,
+            "p90": 0.0017861699413115328,
+            "p95": 0.0017861699413115328,
+            "p99": 0.0020413370757846883
+          }
+        }
+      ]
+    },
+    "vllm:mm_cache_hits": {
+      "type": "counter",
+      "description": "Multi-modal cache hits, in terms of number of cached items.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:mm_cache_queries": {
+      "type": "counter",
+      "description": "Multi-modal cache queries, in terms of number of queried items.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:num_preemptions": {
+      "type": "counter",
+      "description": "Cumulative number of preemption from the engine.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:num_requests_running": {
+      "type": "gauge",
+      "description": "Number of requests in model execution batches.",
+      "unit": "requests",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "avg": 0.9293557833089312,
+            "min": 0.0,
+            "max": 1.0,
+            "std": 0.2562765137017944,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 1.0,
+            "p25": 1.0,
+            "p50": 1.0,
+            "p75": 1.0,
+            "p90": 1.0,
+            "p95": 1.0,
+            "p99": 1.0
+          }
+        }
+      ]
+    },
+    "vllm:num_requests_waiting": {
+      "type": "gauge",
+      "description": "Number of requests waiting to be processed.",
+      "unit": "requests",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.0,
+            "p50": 0.0,
+            "p75": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:num_requests_waiting_by_reason": {
+      "type": "gauge",
+      "description": "Number of waiting requests by reason. Reason labels: 'capacity' = waiting for scheduling capacity; 'deferred' = deferred by transient constraints (LoRA budget, KV transfer, blocked status). Sum of all reasons equals vllm:num_requests_waiting.",
+      "unit": "requests",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K",
+            "reason": "capacity"
+          },
+          "stats": {
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.0,
+            "p50": 0.0,
+            "p75": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K",
+            "reason": "deferred"
+          },
+          "stats": {
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.0,
+            "p50": 0.0,
+            "p75": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:prefix_cache_hits": {
+      "type": "counter",
+      "description": "Prefix cache hits, in terms of number of cached tokens.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:prefix_cache_queries": {
+      "type": "counter",
+      "description": "Prefix cache queries, in terms of number of queried tokens.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:prompt_tokens": {
+      "type": "counter",
+      "description": "Number of prefill tokens processed.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 262620.0,
+            "rate": 288.3430626986007
+          }
+        }
+      ]
+    },
+    "vllm:prompt_tokens_by_source": {
+      "type": "counter",
+      "description": "Number of prompt tokens by source.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K",
+            "source": "external_kv_transfer"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K",
+            "source": "local_cache_hit"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K",
+            "source": "local_compute"
+          },
+          "stats": {
+            "total": 262620.0,
+            "rate": 288.3430626986007
+          }
+        }
+      ]
+    },
+    "vllm:prompt_tokens_cached": {
+      "type": "counter",
+      "description": "Number of cached prompt tokens (local + external).",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:request_decode_time_seconds": {
+      "type": "histogram",
+      "description": "Histogram of time spent in DECODE phase for request.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 960,
+            "sum": 845.4928963202983,
+            "avg": 0.8807217670003108,
+            "count_rate": 1.0540299299012135,
+            "sum_rate": 0.9283071023338104,
+            "p1_estimate": 0.836929976666737,
+            "p5_estimate": 0.8372100506939548,
+            "p10_estimate": 0.8379626933947992,
+            "p25_estimate": 0.853997345996866,
+            "p50_estimate": 0.8807217670003108,
+            "p75_estimate": 0.9074461880037555,
+            "p90_estimate": 0.9234808406058225,
+            "p95_estimate": 0.9288257248065114,
+            "p99_estimate": 0.9331016321670625
+          },
+          "buckets": {
+            "0.3": 0,
+            "0.5": 0,
+            "0.8": 0,
+            "1.0": 960,
+            "1.5": 960,
+            "2.0": 960,
+            "2.5": 960,
+            "5.0": 960,
+            "10.0": 960,
+            "15.0": 960,
+            "20.0": 960,
+            "30.0": 960,
+            "40.0": 960,
+            "50.0": 960,
+            "60.0": 960,
+            "120.0": 960,
+            "240.0": 960,
+            "480.0": 960,
+            "960.0": 960,
+            "1920.0": 960,
+            "7680.0": 960,
+            "+Inf": 960
+          }
+        }
+      ]
+    },
+    "vllm:request_generation_tokens": {
+      "type": "histogram",
+      "description": "Number of generation tokens processed.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 960,
+            "sum": 122880.0,
+            "avg": 128.0,
+            "count_rate": 1.0540299299012135,
+            "sum_rate": 134.91583102735532,
+            "p1_estimate": 100.0,
+            "p5_estimate": 100.0,
+            "p10_estimate": 100.0,
+            "p25_estimate": 100.60604383680555,
+            "p50_estimate": 125.58000217013887,
+            "p75_estimate": 150.55396050347224,
+            "p90_estimate": 165.53833550347224,
+            "p95_estimate": 170.5331271701389,
+            "p99_estimate": 174.52896050347223
+          },
+          "buckets": {
+            "1.0": 0,
+            "2.0": 0,
+            "5.0": 0,
+            "10.0": 0,
+            "20.0": 0,
+            "50.0": 0,
+            "100.0": 0,
+            "200.0": 960,
+            "500.0": 960,
+            "1000.0": 960,
+            "2000.0": 960,
+            "+Inf": 960
+          }
+        }
+      ]
+    },
+    "vllm:request_inference_time_seconds": {
+      "type": "histogram",
+      "description": "Histogram of time spent in RUNNING phase for request.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 960,
+            "sum": 898.3179556205869,
+            "avg": 0.9357478704381114,
+            "count_rate": 1.0540299299012135,
+            "sum_rate": 0.9863062622830924,
+            "p1_estimate": 0.8890703891014669,
+            "p5_estimate": 0.89279756784373,
+            "p10_estimate": 0.8974565412715589,
+            "p25_estimate": 0.9114334615550456,
+            "p50_estimate": 0.9347283286941901,
+            "p75_estimate": 0.9580231958333345,
+            "p90_estimate": 0.9720001161168211,
+            "p95_estimate": 0.9766590895446501,
+            "p99_estimate": 1.0048085066127266
+          },
+          "buckets": {
+            "0.3": 0,
+            "0.5": 0,
+            "0.8": 0,
+            "1.0": 946,
+            "1.5": 959,
+            "2.0": 960,
+            "2.5": 960,
+            "5.0": 960,
+            "10.0": 960,
+            "15.0": 960,
+            "20.0": 960,
+            "30.0": 960,
+            "40.0": 960,
+            "50.0": 960,
+            "60.0": 960,
+            "120.0": 960,
+            "240.0": 960,
+            "480.0": 960,
+            "960.0": 960,
+            "1920.0": 960,
+            "7680.0": 960,
+            "+Inf": 960
+          }
+        }
+      ]
+    },
+    "vllm:request_max_num_generation_tokens": {
+      "type": "histogram",
+      "description": "Histogram of maximum number of requested generation tokens.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 960,
+            "sum": 122880.0,
+            "avg": 128.0,
+            "count_rate": 1.0540299299012135,
+            "sum_rate": 134.91583102735532,
+            "p1_estimate": 100.0,
+            "p5_estimate": 100.0,
+            "p10_estimate": 100.0,
+            "p25_estimate": 100.60604383680555,
+            "p50_estimate": 125.58000217013887,
+            "p75_estimate": 150.55396050347224,
+            "p90_estimate": 165.53833550347224,
+            "p95_estimate": 170.5331271701389,
+            "p99_estimate": 174.52896050347223
+          },
+          "buckets": {
+            "1.0": 0,
+            "2.0": 0,
+            "5.0": 0,
+            "10.0": 0,
+            "20.0": 0,
+            "50.0": 0,
+            "100.0": 0,
+            "200.0": 960,
+            "500.0": 960,
+            "1000.0": 960,
+            "2000.0": 960,
+            "+Inf": 960
+          }
+        }
+      ]
+    },
+    "vllm:request_params_max_tokens": {
+      "type": "histogram",
+      "description": "Histogram of the max_tokens request parameter.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 960,
+            "sum": 122880.0,
+            "avg": 128.0,
+            "count_rate": 1.0540299299012135,
+            "sum_rate": 134.91583102735532,
+            "p1_estimate": 100.0,
+            "p5_estimate": 100.0,
+            "p10_estimate": 100.0,
+            "p25_estimate": 100.60604383680555,
+            "p50_estimate": 125.58000217013887,
+            "p75_estimate": 150.55396050347224,
+            "p90_estimate": 165.53833550347224,
+            "p95_estimate": 170.5331271701389,
+            "p99_estimate": 174.52896050347223
+          },
+          "buckets": {
+            "1.0": 0,
+            "2.0": 0,
+            "5.0": 0,
+            "10.0": 0,
+            "20.0": 0,
+            "50.0": 0,
+            "100.0": 0,
+            "200.0": 960,
+            "500.0": 960,
+            "1000.0": 960,
+            "2000.0": 960,
+            "+Inf": 960
+          }
+        }
+      ]
+    },
+    "vllm:request_params_n": {
+      "type": "histogram",
+      "description": "Histogram of the n request parameter.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 960,
+            "sum": 960.0,
+            "avg": 1.0,
+            "count_rate": 1.0540299299012135,
+            "sum_rate": 1.0540299299012135,
+            "p1_estimate": 0.41051041666666666,
+            "p5_estimate": 0.45046875000000003,
+            "p10_estimate": 0.5004166666666666,
+            "p25_estimate": 0.6502604166666668,
+            "p50_estimate": 0.8999999999999999,
+            "p75_estimate": 1.0,
+            "p90_estimate": 1.0,
+            "p95_estimate": 1.0,
+            "p99_estimate": 1.0
+          },
+          "buckets": {
+            "1.0": 960,
+            "2.0": 960,
+            "5.0": 960,
+            "10.0": 960,
+            "20.0": 960,
+            "+Inf": 960
+          }
+        }
+      ]
+    },
+    "vllm:request_prefill_kv_computed_tokens": {
+      "type": "histogram",
+      "description": "Histogram of new KV tokens computed during prefill (excluding cached tokens).",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 960,
+            "sum": 262620.0,
+            "avg": 273.5625,
+            "count_rate": 1.0540299299012135,
+            "sum_rate": 288.3430626986007,
+            "p1_estimate": 7.138695661589756,
+            "p5_estimate": 10.89893930483845,
+            "p10_estimate": 13.071488687554499,
+            "p25_estimate": 23.847143538663868,
+            "p50_estimate": 54.10469676255474,
+            "p75_estimate": 546.7527202313481,
+            "p90_estimate": 829.8937648781266,
+            "p95_estimate": 933.590988468723,
+            "p99_estimate": 1459.2146508846197
+          },
+          "buckets": {
+            "1.0": 0,
+            "2.0": 0,
+            "5.0": 0,
+            "10.0": 22,
+            "20.0": 202,
+            "50.0": 458,
+            "100.0": 600,
+            "200.0": 626,
+            "500.0": 686,
+            "1000.0": 920,
+            "2000.0": 960,
+            "+Inf": 960
+          }
+        }
+      ]
+    },
+    "vllm:request_prefill_time_seconds": {
+      "type": "histogram",
+      "description": "Histogram of time spent in PREFILL phase for request.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 960,
+            "sum": 52.82505930028856,
+            "avg": 0.05502610343780058,
+            "count_rate": 1.0540299299012135,
+            "sum_rate": 0.05799915994928187,
+            "p1_estimate": 0.008863984683436844,
+            "p5_estimate": 0.012579791741974124,
+            "p10_estimate": 0.01722455056514572,
+            "p25_estimate": 0.031158827034660525,
+            "p50_estimate": 0.05438262115051852,
+            "p75_estimate": 0.07760641526637652,
+            "p90_estimate": 0.09154069173589131,
+            "p95_estimate": 0.0961854505590629,
+            "p99_estimate": 0.09990125761760019
+          },
+          "buckets": {
+            "0.3": 959,
+            "0.5": 959,
+            "0.8": 960,
+            "1.0": 960,
+            "1.5": 960,
+            "2.0": 960,
+            "2.5": 960,
+            "5.0": 960,
+            "10.0": 960,
+            "15.0": 960,
+            "20.0": 960,
+            "30.0": 960,
+            "40.0": 960,
+            "50.0": 960,
+            "60.0": 960,
+            "120.0": 960,
+            "240.0": 960,
+            "480.0": 960,
+            "960.0": 960,
+            "1920.0": 960,
+            "7680.0": 960,
+            "+Inf": 960
+          }
+        }
+      ]
+    },
+    "vllm:request_prompt_tokens": {
+      "type": "histogram",
+      "description": "Number of prefill tokens processed.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 960,
+            "sum": 262620.0,
+            "avg": 273.5625,
+            "count_rate": 1.0540299299012135,
+            "sum_rate": 288.3430626986007,
+            "p1_estimate": 7.138695661589756,
+            "p5_estimate": 10.89893930483845,
+            "p10_estimate": 13.071488687554499,
+            "p25_estimate": 23.847143538663868,
+            "p50_estimate": 54.10469676255474,
+            "p75_estimate": 546.7527202313481,
+            "p90_estimate": 829.8937648781266,
+            "p95_estimate": 933.590988468723,
+            "p99_estimate": 1459.2146508846197
+          },
+          "buckets": {
+            "1.0": 0,
+            "2.0": 0,
+            "5.0": 0,
+            "10.0": 22,
+            "20.0": 202,
+            "50.0": 458,
+            "100.0": 600,
+            "200.0": 626,
+            "500.0": 686,
+            "1000.0": 920,
+            "2000.0": 960,
+            "+Inf": 960
+          }
+        }
+      ]
+    },
+    "vllm:request_queue_time_seconds": {
+      "type": "histogram",
+      "description": "Histogram of time spent in WAITING phase for request.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 960,
+            "sum": 0.014506861567497253,
+            "avg": 0.000015111314132809639,
+            "count_rate": 1.0540299299012135,
+            "sum_rate": 0.000015927777376120563,
+            "p1_estimate": 0.0,
+            "p5_estimate": 0.00001578682630584543,
+            "p10_estimate": 0.00001578682630584543,
+            "p25_estimate": 0.00001578682630584543,
+            "p50_estimate": 0.00001578682630584543,
+            "p75_estimate": 0.00001578682630584543,
+            "p90_estimate": 0.00001578682630584543,
+            "p95_estimate": 0.00001578682630584543,
+            "p99_estimate": 0.00001578682630584543
+          },
+          "buckets": {
+            "0.3": 960,
+            "0.5": 960,
+            "0.8": 960,
+            "1.0": 960,
+            "1.5": 960,
+            "2.0": 960,
+            "2.5": 960,
+            "5.0": 960,
+            "10.0": 960,
+            "15.0": 960,
+            "20.0": 960,
+            "30.0": 960,
+            "40.0": 960,
+            "50.0": 960,
+            "60.0": 960,
+            "120.0": 960,
+            "240.0": 960,
+            "480.0": 960,
+            "960.0": 960,
+            "1920.0": 960,
+            "7680.0": 960,
+            "+Inf": 960
+          }
+        }
+      ]
+    },
+    "vllm:request_success": {
+      "type": "counter",
+      "description": "Count of successfully processed requests.",
+      "unit": "requests",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "finished_reason": "abort",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "finished_reason": "error",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "finished_reason": "length",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 960.0,
+            "rate": 1.0540299299012135
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "finished_reason": "repetition",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "finished_reason": "stop",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:request_time_per_output_token_seconds": {
+      "type": "histogram",
+      "description": "Histogram of time_per_output_token_seconds per request.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 960,
+            "sum": 6.657424380474785,
+            "avg": 0.006934817062994567,
+            "count_rate": 1.0540299299012135,
+            "sum_rate": 0.007309504742785904,
+            "p1_estimate": 0.006934865865934048,
+            "p5_estimate": 0.006934865865934048,
+            "p10_estimate": 0.006934865865934048,
+            "p25_estimate": 0.006934865865934048,
+            "p50_estimate": 0.006934865865934048,
+            "p75_estimate": 0.006934865865934048,
+            "p90_estimate": 0.006934865865934048,
+            "p95_estimate": 0.006934865865934048,
+            "p99_estimate": 0.006934865865934048
+          },
+          "buckets": {
+            "0.01": 960,
+            "0.025": 960,
+            "0.05": 960,
+            "0.075": 960,
+            "0.1": 960,
+            "0.15": 960,
+            "0.2": 960,
+            "0.3": 960,
+            "0.4": 960,
+            "0.5": 960,
+            "0.75": 960,
+            "1.0": 960,
+            "2.5": 960,
+            "5.0": 960,
+            "7.5": 960,
+            "10.0": 960,
+            "20.0": 960,
+            "40.0": 960,
+            "80.0": 960,
+            "+Inf": 960
+          }
+        }
+      ]
+    },
+    "vllm:time_to_first_token_seconds": {
+      "type": "histogram",
+      "description": "Histogram of time to first token in seconds.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 960,
+            "sum": 57.4838981628418,
+            "avg": 0.05987906058629354,
+            "count_rate": 1.0540299299012135,
+            "sum_rate": 0.0631143220323215,
+            "p1_estimate": 0.04022469580773918,
+            "p5_estimate": 0.041284023630504735,
+            "p10_estimate": 0.042608183408961685,
+            "p25_estimate": 0.046580662744332535,
+            "p50_estimate": 0.05337934450198588,
+            "p75_estimate": 0.06739533846829139,
+            "p90_estimate": 0.08178963391158674,
+            "p95_estimate": 0.09485872574824888,
+            "p99_estimate": 0.13598710977948814
+          },
+          "buckets": {
+            "0.001": 0,
+            "0.005": 0,
+            "0.01": 0,
+            "0.02": 0,
+            "0.04": 0,
+            "0.06": 679,
+            "0.08": 849,
+            "0.1": 922,
+            "0.25": 959,
+            "0.5": 959,
+            "0.75": 960,
+            "1.0": 960,
+            "2.5": 960,
+            "5.0": 960,
+            "7.5": 960,
+            "10.0": 960,
+            "20.0": 960,
+            "40.0": 960,
+            "80.0": 960,
+            "160.0": 960,
+            "640.0": 960,
+            "2560.0": 960,
+            "+Inf": 960
+          }
+        }
+      ]
+    }
+  },
+  "warmup_metrics": {
+    "http_request_duration_highr_seconds": {
+      "type": "histogram",
+      "description": "Latency with many buckets but no API specific labels. Made for more accurate percentile calculations.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "count": 8,
+            "sum": 10.56996576488018,
+            "avg": 1.3212457206100225,
+            "count_rate": 0.6299148705713479,
+            "sum_rate": 0.8322723270910096,
+            "p1_estimate": 0.8735139506117953,
+            "p5_estimate": 0.8791486522459846,
+            "p10_estimate": 0.8861920292887213,
+            "p25_estimate": 0.9073221604169315,
+            "p50_estimate": 0.9425390456306153,
+            "p75_estimate": 0.9722184656295698,
+            "p90_estimate": 1.9005319068301851,
+            "p95_estimate": 2.9815808122907272,
+            "p99_estimate": 3.8464199366591627
+          },
+          "buckets": {
+            "0.01": 0,
+            "0.025": 0,
+            "0.05": 0,
+            "0.075": 0,
+            "0.1": 0,
+            "0.25": 0,
+            "0.5": 0,
+            "0.75": 0,
+            "1.0": 7,
+            "1.5": 7,
+            "2.0": 7,
+            "2.5": 7,
+            "3.0": 7,
+            "3.5": 7,
+            "4.0": 7,
+            "4.5": 8,
+            "5.0": 8,
+            "7.5": 8,
+            "10.0": 8,
+            "30.0": 8,
+            "60.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "http_request_duration_seconds": {
+      "type": "histogram",
+      "description": "Latency with only few buckets by handler. Made to be only used if aggregation by handler is important.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "handler": "/v1/completions",
+            "method": "POST"
+          },
+          "stats": {
+            "count": 7,
+            "sum": 6.51502451300621,
+            "avg": 0.9307177875723157,
+            "count_rate": 0.8369153506618235,
+            "sum_rate": 0.7789320035532813,
+            "p1_estimate": 0.9173890532543383,
+            "p5_estimate": 0.918477113198663,
+            "p10_estimate": 0.9198371881290688,
+            "p25_estimate": 0.9239174129202864,
+            "p50_estimate": 0.9307177875723157,
+            "p75_estimate": 0.937518162224345,
+            "p90_estimate": 0.9415983870155626,
+            "p95_estimate": 0.9429584619459684,
+            "p99_estimate": 0.9440465218902931
+          },
+          "buckets": {
+            "0.1": 0,
+            "0.5": 0,
+            "1.0": 7,
+            "+Inf": 7
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "handler": "/v1/models",
+            "method": "GET"
+          },
+          "stats": {
+            "count": 0
+          },
+          "buckets": {
+            "0.1": 0,
+            "0.5": 0,
+            "1.0": 0,
+            "+Inf": 0
+          }
+        }
+      ]
+    },
+    "http_requests": {
+      "type": "counter",
+      "description": "Total number of requests by method, status and handler.",
+      "unit": "requests",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "handler": "/v1/completions",
+            "method": "POST",
+            "status": "2xx"
+          },
+          "stats": {
+            "total": 7.0,
+            "rate": 0.8369153506618235
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "handler": "/v1/models",
+            "method": "GET",
+            "status": "2xx"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "process_cpu_seconds": {
+      "type": "counter",
+      "description": "Total user and system CPU time spent in seconds.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "total": 1.009999999999998,
+            "rate": 0.07952675240963251
+          }
+        }
+      ]
+    },
+    "process_max_fds": {
+      "type": "gauge",
+      "description": "Maximum number of open file descriptors.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "avg": 65535.0,
+            "min": 65535.0,
+            "max": 65535.0,
+            "std": 0.0,
+            "p1": 65535.0,
+            "p5": 65535.0,
+            "p10": 65535.0,
+            "p25": 65535.0,
+            "p50": 65535.0,
+            "p75": 65535.0,
+            "p90": 65535.0,
+            "p95": 65535.0,
+            "p99": 65535.0
+          }
+        }
+      ]
+    },
+    "process_open_fds": {
+      "type": "gauge",
+      "description": "Number of open file descriptors.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "avg": 55.0,
+            "min": 55.0,
+            "max": 55.0,
+            "std": 0.0,
+            "p1": 55.0,
+            "p5": 55.0,
+            "p10": 55.0,
+            "p25": 55.0,
+            "p50": 55.0,
+            "p75": 55.0,
+            "p90": 55.0,
+            "p95": 55.0,
+            "p99": 55.0
+          }
+        }
+      ]
+    },
+    "process_resident_memory_bytes": {
+      "type": "gauge",
+      "description": "Resident memory size in bytes.",
+      "unit": "bytes",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "avg": 1394475008.0,
+            "min": 1394475008.0,
+            "max": 1394475008.0,
+            "std": 0.0,
+            "p1": 1394475008.0,
+            "p5": 1394475008.0,
+            "p10": 1394475008.0,
+            "p25": 1394475008.0,
+            "p50": 1394475008.0,
+            "p75": 1394475008.0,
+            "p90": 1394475008.0,
+            "p95": 1394475008.0,
+            "p99": 1394475008.0
+          }
+        }
+      ]
+    },
+    "process_start_time_seconds": {
+      "type": "gauge",
+      "description": "Start time of the process since unix epoch in seconds.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "avg": 1798357233.5400002,
+            "min": 1798357233.54,
+            "max": 1798357233.54,
+            "std": 2.414558809003035e-7,
+            "p1": 1798357233.54,
+            "p5": 1798357233.54,
+            "p10": 1798357233.54,
+            "p25": 1798357233.54,
+            "p50": 1798357233.54,
+            "p75": 1798357233.54,
+            "p90": 1798357233.54,
+            "p95": 1798357233.54,
+            "p99": 1798357233.54
+          }
+        }
+      ]
+    },
+    "process_virtual_memory_bytes": {
+      "type": "gauge",
+      "description": "Virtual memory size in bytes.",
+      "unit": "bytes",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "stats": {
+            "avg": 7441313792.0,
+            "min": 7441313792.0,
+            "max": 7441313792.0,
+            "std": 0.0,
+            "p1": 7441313792.0,
+            "p5": 7441313792.0,
+            "p10": 7441313792.0,
+            "p25": 7441313792.0,
+            "p50": 7441313792.0,
+            "p75": 7441313792.0,
+            "p90": 7441313792.0,
+            "p95": 7441313792.0,
+            "p99": 7441313792.0
+          }
+        }
+      ]
+    },
+    "python_gc_collections": {
+      "type": "counter",
+      "description": "Number of times this generation was collected",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "0"
+          },
+          "stats": {
+            "total": 2.0,
+            "rate": 0.15747871764283697
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "1"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "2"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "python_gc_objects_collected": {
+      "type": "counter",
+      "description": "Objects collected during gc",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "0"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "1"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "2"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "python_gc_objects_uncollectable": {
+      "type": "counter",
+      "description": "Uncollectable objects found during GC",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "0"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "1"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "generation": "2"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "python_info": {
+      "type": "gauge",
+      "description": "Python platform information",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "implementation": "CPython",
+            "major": "3",
+            "minor": "12",
+            "patchlevel": "16",
+            "version": "3.12.16"
+          },
+          "stats": {
+            "avg": 1.0,
+            "min": 1.0,
+            "max": 1.0,
+            "std": 0.0,
+            "p1": 1.0,
+            "p5": 1.0,
+            "p10": 1.0,
+            "p25": 1.0,
+            "p50": 1.0,
+            "p75": 1.0,
+            "p90": 1.0,
+            "p95": 1.0,
+            "p99": 1.0
+          }
+        }
+      ]
+    },
+    "vllm:cache_config_info": {
+      "type": "gauge",
+      "description": "Information of the LLMEngine CacheConfig",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "_block_size_resolved": "True",
+            "block_size": "1040",
+            "cache_dtype": "auto",
+            "calculate_kv_scales": "False",
+            "enable_prefix_caching": "False",
+            "engine": "0",
+            "gpu_memory_utilization": "0.9",
+            "is_attention_free": "False",
+            "kv_cache_dtype_skip_layers": "[]",
+            "kv_cache_max_concurrency": "392.0",
+            "kv_cache_memory_bytes": "None",
+            "kv_cache_size_tokens": "1605632",
+            "kv_offloading_backend": "native",
+            "kv_offloading_size": "None",
+            "kv_sharing_fast_prefill": "False",
+            "mamba_block_size": "4096",
+            "mamba_cache_dtype": "auto",
+            "mamba_cache_mode": "none",
+            "mamba_page_size_padded": "None",
+            "mamba_ssm_cache_dtype": "float32",
+            "num_cpu_blocks": "None",
+            "num_gpu_blocks": "3920",
+            "num_gpu_blocks_override": "None",
+            "prefix_caching_hash_algo": "sha256",
+            "prefix_match_unit": "None",
+            "skip_page_size_padded": "None",
+            "sliding_window": "None",
+            "user_specified_block_size": "False",
+            "user_specified_mamba_block_size": "False"
+          },
+          "stats": {
+            "avg": 1.0,
+            "min": 1.0,
+            "max": 1.0,
+            "std": 0.0,
+            "p1": 1.0,
+            "p5": 1.0,
+            "p10": 1.0,
+            "p25": 1.0,
+            "p50": 1.0,
+            "p75": 1.0,
+            "p90": 1.0,
+            "p95": 1.0,
+            "p99": 1.0
+          }
+        }
+      ]
+    },
+    "vllm:e2e_request_latency_seconds": {
+      "type": "histogram",
+      "description": "Histogram of e2e request latency in seconds.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 10.555091857910156,
+            "avg": 1.3193864822387695,
+            "count_rate": 0.6299148705713479,
+            "sum_rate": 0.8311011651930205,
+            "p1_estimate": 0.8809764261694452,
+            "p5_estimate": 0.8856131430533765,
+            "p10_estimate": 0.8914090391582905,
+            "p25_estimate": 0.9087967274730329,
+            "p50_estimate": 0.9377762079976033,
+            "p75_estimate": 0.9648543582554938,
+            "p90_estimate": 1.8946843102690105,
+            "p95_estimate": 2.971650836622541,
+            "p99_estimate": 3.833224057705367
+          },
+          "buckets": {
+            "0.3": 0,
+            "0.5": 0,
+            "0.8": 0,
+            "1.0": 7,
+            "1.5": 7,
+            "2.0": 7,
+            "2.5": 7,
+            "5.0": 8,
+            "10.0": 8,
+            "15.0": 8,
+            "20.0": 8,
+            "30.0": 8,
+            "40.0": 8,
+            "50.0": 8,
+            "60.0": 8,
+            "120.0": 8,
+            "240.0": 8,
+            "480.0": 8,
+            "960.0": 8,
+            "1920.0": 8,
+            "7680.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "vllm:engine_sleep_state": {
+      "type": "gauge",
+      "description": "Engine sleep state; awake = 0 means engine is sleeping; awake = 1 means engine is awake; weights_offloaded = 1 means sleep level 1; discard_all = 1 means sleep level 2.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K",
+            "sleep_state": "awake"
+          },
+          "stats": {
+            "avg": 1.0,
+            "min": 1.0,
+            "max": 1.0,
+            "std": 0.0,
+            "p1": 1.0,
+            "p5": 1.0,
+            "p10": 1.0,
+            "p25": 1.0,
+            "p50": 1.0,
+            "p75": 1.0,
+            "p90": 1.0,
+            "p95": 1.0,
+            "p99": 1.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K",
+            "sleep_state": "discard_all"
+          },
+          "stats": {
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.0,
+            "p50": 0.0,
+            "p75": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K",
+            "sleep_state": "weights_offloaded"
+          },
+          "stats": {
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.0,
+            "p50": 0.0,
+            "p75": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:estimated_flops_per_gpu": {
+      "type": "counter",
+      "description": "Estimated number of floating point operations per GPU (for Model Flops Utilization calculations).",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:estimated_read_bytes_per_gpu": {
+      "type": "counter",
+      "description": "Estimated number of bytes read from memory per GPU (for Model Flops Utilization calculations).",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:estimated_write_bytes_per_gpu": {
+      "type": "counter",
+      "description": "Estimated number of bytes written to memory per GPU (for Model Flops Utilization calculations).",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:external_prefix_cache_hits": {
+      "type": "counter",
+      "description": "External prefix cache hits from KV connector cross-instance cache sharing, in terms of number of cached tokens.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:external_prefix_cache_queries": {
+      "type": "counter",
+      "description": "External prefix cache queries from KV connector cross-instance cache sharing, in terms of number of queried tokens.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:generation_tokens": {
+      "type": "counter",
+      "description": "Number of generation tokens processed.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 1024.0,
+            "rate": 80.62910343313253
+          }
+        }
+      ]
+    },
+    "vllm:inter_token_latency_seconds": {
+      "type": "histogram",
+      "description": "Histogram of inter-token latency in seconds.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 1016,
+            "sum": 7.048072952777147,
+            "avg": 0.006937079677930263,
+            "count_rate": 79.99918856256117,
+            "sum_rate": 0.5549607452282543,
+            "p1_estimate": 0.004439514041906762,
+            "p5_estimate": 0.004646934426313267,
+            "p10_estimate": 0.004906209906821399,
+            "p25_estimate": 0.005684036348345796,
+            "p50_estimate": 0.006980413750886457,
+            "p75_estimate": 0.008276791153427117,
+            "p90_estimate": 0.008573084822759858,
+            "p95_estimate": 0.008581122679505613,
+            "p99_estimate": 0.008587552964902217
+          },
+          "buckets": {
+            "0.01": 1010,
+            "0.025": 1016,
+            "0.05": 1016,
+            "0.075": 1016,
+            "0.1": 1016,
+            "0.15": 1016,
+            "0.2": 1016,
+            "0.3": 1016,
+            "0.4": 1016,
+            "0.5": 1016,
+            "0.75": 1016,
+            "1.0": 1016,
+            "2.5": 1016,
+            "5.0": 1016,
+            "7.5": 1016,
+            "10.0": 1016,
+            "20.0": 1016,
+            "40.0": 1016,
+            "80.0": 1016,
+            "+Inf": 1016
+          }
+        }
+      ]
+    },
+    "vllm:iteration_tokens_total": {
+      "type": "histogram",
+      "description": "Histogram of number of tokens per engine_step.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 1024,
+            "sum": 1320.0,
+            "avg": 1.2890625,
+            "count_rate": 80.62910343313253,
+            "sum_rate": 103.9359536442724,
+            "p1_estimate": 0.2925515449490615,
+            "p5_estimate": 0.3328271355002426,
+            "p10_estimate": 0.383171623689219,
+            "p25_estimate": 0.5342050882561482,
+            "p50_estimate": 0.78592752920103,
+            "p75_estimate": 1.0,
+            "p90_estimate": 1.0,
+            "p95_estimate": 1.0,
+            "p99_estimate": 1.0
+          },
+          "buckets": {
+            "1.0": 1016,
+            "8.0": 1016,
+            "16.0": 1016,
+            "32.0": 1018,
+            "64.0": 1024,
+            "128.0": 1024,
+            "256.0": 1024,
+            "512.0": 1024,
+            "1024.0": 1024,
+            "2048.0": 1024,
+            "4096.0": 1024,
+            "8192.0": 1024,
+            "16384.0": 1024,
+            "+Inf": 1024
+          }
+        }
+      ]
+    },
+    "vllm:kv_cache_usage_perc": {
+      "type": "gauge",
+      "description": "KV-cache usage. 1 means 100 percent usage.",
+      "unit": "ratio",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "avg": 0.0009377392191885547,
+            "min": 0.0,
+            "max": 0.0017861699413115328,
+            "std": 0.000903331022553114,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.0,
+            "p50": 0.0017861699413115328,
+            "p75": 0.0017861699413115328,
+            "p90": 0.0017861699413115328,
+            "p95": 0.0017861699413115328,
+            "p99": 0.0017861699413115328
+          }
+        }
+      ]
+    },
+    "vllm:mm_cache_hits": {
+      "type": "counter",
+      "description": "Multi-modal cache hits, in terms of number of cached items.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:mm_cache_queries": {
+      "type": "counter",
+      "description": "Multi-modal cache queries, in terms of number of queried items.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:num_preemptions": {
+      "type": "counter",
+      "description": "Cumulative number of preemption from the engine.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:num_requests_running": {
+      "type": "gauge",
+      "description": "Number of requests in model execution batches.",
+      "unit": "requests",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "avg": 0.525,
+            "min": 0.0,
+            "max": 1.0,
+            "std": 0.505736325340815,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.0,
+            "p50": 1.0,
+            "p75": 1.0,
+            "p90": 1.0,
+            "p95": 1.0,
+            "p99": 1.0
+          }
+        }
+      ]
+    },
+    "vllm:num_requests_waiting": {
+      "type": "gauge",
+      "description": "Number of requests waiting to be processed.",
+      "unit": "requests",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.0,
+            "p50": 0.0,
+            "p75": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:num_requests_waiting_by_reason": {
+      "type": "gauge",
+      "description": "Number of waiting requests by reason. Reason labels: 'capacity' = waiting for scheduling capacity; 'deferred' = deferred by transient constraints (LoRA budget, KV transfer, blocked status). Sum of all reasons equals vllm:num_requests_waiting.",
+      "unit": "requests",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K",
+            "reason": "capacity"
+          },
+          "stats": {
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.0,
+            "p50": 0.0,
+            "p75": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K",
+            "reason": "deferred"
+          },
+          "stats": {
+            "avg": 0.0,
+            "min": 0.0,
+            "max": 0.0,
+            "std": 0.0,
+            "p1": 0.0,
+            "p5": 0.0,
+            "p10": 0.0,
+            "p25": 0.0,
+            "p50": 0.0,
+            "p75": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:prefix_cache_hits": {
+      "type": "counter",
+      "description": "Prefix cache hits, in terms of number of cached tokens.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:prefix_cache_queries": {
+      "type": "counter",
+      "description": "Prefix cache queries, in terms of number of queried tokens.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:prompt_tokens": {
+      "type": "counter",
+      "description": "Number of prefill tokens processed.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 296.0,
+            "rate": 23.30685021113987
+          }
+        }
+      ]
+    },
+    "vllm:prompt_tokens_by_source": {
+      "type": "counter",
+      "description": "Number of prompt tokens by source.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K",
+            "source": "external_kv_transfer"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K",
+            "source": "local_cache_hit"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K",
+            "source": "local_compute"
+          },
+          "stats": {
+            "total": 296.0,
+            "rate": 23.30685021113987
+          }
+        }
+      ]
+    },
+    "vllm:prompt_tokens_cached": {
+      "type": "counter",
+      "description": "Number of cached prompt tokens (local + external).",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:request_decode_time_seconds": {
+      "type": "histogram",
+      "description": "Histogram of time spent in DECODE phase for request.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 7.048072952777147,
+            "avg": 0.8810091190971434,
+            "count_rate": 0.6299148705713479,
+            "sum_rate": 0.5549607452282543,
+            "p1_estimate": 0.8350238847136695,
+            "p5_estimate": 0.838115446612029,
+            "p10_estimate": 0.8419798989849782,
+            "p25_estimate": 0.8560073364423973,
+            "p50_estimate": 0.8810091190971434,
+            "p75_estimate": 0.9060109017518895,
+            "p90_estimate": 0.9210119713447371,
+            "p95_estimate": 0.9260123278756863,
+            "p99_estimate": 0.9300126131004457
+          },
+          "buckets": {
+            "0.3": 0,
+            "0.5": 0,
+            "0.8": 0,
+            "1.0": 8,
+            "1.5": 8,
+            "2.0": 8,
+            "2.5": 8,
+            "5.0": 8,
+            "10.0": 8,
+            "15.0": 8,
+            "20.0": 8,
+            "30.0": 8,
+            "40.0": 8,
+            "50.0": 8,
+            "60.0": 8,
+            "120.0": 8,
+            "240.0": 8,
+            "480.0": 8,
+            "960.0": 8,
+            "1920.0": 8,
+            "7680.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "vllm:request_generation_tokens": {
+      "type": "histogram",
+      "description": "Number of generation tokens processed.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 1024.0,
+            "avg": 128.0,
+            "count_rate": 0.6299148705713479,
+            "sum_rate": 80.62910343313253,
+            "p1_estimate": 100.0,
+            "p5_estimate": 100.0,
+            "p10_estimate": 100.0,
+            "p25_estimate": 105.15625,
+            "p50_estimate": 125.625,
+            "p75_estimate": 147.5,
+            "p90_estimate": 160.625,
+            "p95_estimate": 165.0,
+            "p99_estimate": 168.5
+          },
+          "buckets": {
+            "1.0": 0,
+            "2.0": 0,
+            "5.0": 0,
+            "10.0": 0,
+            "20.0": 0,
+            "50.0": 0,
+            "100.0": 0,
+            "200.0": 8,
+            "500.0": 8,
+            "1000.0": 8,
+            "2000.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "vllm:request_inference_time_seconds": {
+      "type": "histogram",
+      "description": "Histogram of time spent in RUNNING phase for request.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 10.452817123383284,
+            "avg": 1.3066021404229105,
+            "count_rate": 0.6299148705713479,
+            "sum_rate": 0.8230481181727437,
+            "p1_estimate": 0.8774020529763153,
+            "p5_estimate": 0.8819947302913458,
+            "p10_estimate": 0.8877355769351338,
+            "p25_estimate": 0.9049581168664979,
+            "p50_estimate": 0.933662350085438,
+            "p75_estimate": 0.9609696550158032,
+            "p90_estimate": 1.8707332208376664,
+            "p95_estimate": 2.9226611800303814,
+            "p99_estimate": 3.7642035473845548
+          },
+          "buckets": {
+            "0.3": 0,
+            "0.5": 0,
+            "0.8": 0,
+            "1.0": 7,
+            "1.5": 7,
+            "2.0": 7,
+            "2.5": 7,
+            "5.0": 8,
+            "10.0": 8,
+            "15.0": 8,
+            "20.0": 8,
+            "30.0": 8,
+            "40.0": 8,
+            "50.0": 8,
+            "60.0": 8,
+            "120.0": 8,
+            "240.0": 8,
+            "480.0": 8,
+            "960.0": 8,
+            "1920.0": 8,
+            "7680.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "vllm:request_max_num_generation_tokens": {
+      "type": "histogram",
+      "description": "Histogram of maximum number of requested generation tokens.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 1024.0,
+            "avg": 128.0,
+            "count_rate": 0.6299148705713479,
+            "sum_rate": 80.62910343313253,
+            "p1_estimate": 100.0,
+            "p5_estimate": 100.0,
+            "p10_estimate": 100.0,
+            "p25_estimate": 105.15625,
+            "p50_estimate": 125.625,
+            "p75_estimate": 147.5,
+            "p90_estimate": 160.625,
+            "p95_estimate": 165.0,
+            "p99_estimate": 168.5
+          },
+          "buckets": {
+            "1.0": 0,
+            "2.0": 0,
+            "5.0": 0,
+            "10.0": 0,
+            "20.0": 0,
+            "50.0": 0,
+            "100.0": 0,
+            "200.0": 8,
+            "500.0": 8,
+            "1000.0": 8,
+            "2000.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "vllm:request_params_max_tokens": {
+      "type": "histogram",
+      "description": "Histogram of the max_tokens request parameter.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 1024.0,
+            "avg": 128.0,
+            "count_rate": 0.6299148705713479,
+            "sum_rate": 80.62910343313253,
+            "p1_estimate": 100.0,
+            "p5_estimate": 100.0,
+            "p10_estimate": 100.0,
+            "p25_estimate": 105.15625,
+            "p50_estimate": 125.625,
+            "p75_estimate": 147.5,
+            "p90_estimate": 160.625,
+            "p95_estimate": 165.0,
+            "p99_estimate": 168.5
+          },
+          "buckets": {
+            "1.0": 0,
+            "2.0": 0,
+            "5.0": 0,
+            "10.0": 0,
+            "20.0": 0,
+            "50.0": 0,
+            "100.0": 0,
+            "200.0": 8,
+            "500.0": 8,
+            "1000.0": 8,
+            "2000.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "vllm:request_params_n": {
+      "type": "histogram",
+      "description": "Histogram of the n request parameter.",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 8.0,
+            "avg": 1.0,
+            "count_rate": 0.6299148705713479,
+            "sum_rate": 0.6299148705713479,
+            "p1_estimate": 0.47125,
+            "p5_estimate": 0.50625,
+            "p10_estimate": 0.55,
+            "p25_estimate": 0.68125,
+            "p50_estimate": 0.9,
+            "p75_estimate": 1.0,
+            "p90_estimate": 1.0,
+            "p95_estimate": 1.0,
+            "p99_estimate": 1.0
+          },
+          "buckets": {
+            "1.0": 8,
+            "2.0": 8,
+            "5.0": 8,
+            "10.0": 8,
+            "20.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "vllm:request_prefill_kv_computed_tokens": {
+      "type": "histogram",
+      "description": "Histogram of new KV tokens computed during prefill (excluding cached tokens).",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 296.0,
+            "avg": 37.0,
+            "count_rate": 0.6299148705713479,
+            "sum_rate": 23.30685021113987,
+            "p1_estimate": 21.88507867269045,
+            "p5_estimate": 23.00507867269045,
+            "p10_estimate": 24.40507867269045,
+            "p25_estimate": 28.60507867269045,
+            "p50_estimate": 35.89079295840473,
+            "p75_estimate": 43.89079295840473,
+            "p90_estimate": 50.324318429661936,
+            "p95_estimate": 53.83009814612867,
+            "p99_estimate": 56.634721919302066
+          },
+          "buckets": {
+            "1.0": 0,
+            "2.0": 0,
+            "5.0": 0,
+            "10.0": 0,
+            "20.0": 0,
+            "50.0": 7,
+            "100.0": 8,
+            "200.0": 8,
+            "500.0": 8,
+            "1000.0": 8,
+            "2000.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "vllm:request_prefill_time_seconds": {
+      "type": "histogram",
+      "description": "Histogram of time spent in PREFILL phase for request.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 3.4047441706061363,
+            "avg": 0.42559302132576704,
+            "count_rate": 0.6299148705713479,
+            "sum_rate": 0.2680873729444894,
+            "p1_estimate": 0.03653299202207243,
+            "p5_estimate": 0.03729213650506415,
+            "p10_estimate": 0.038241067108803796,
+            "p25_estimate": 0.041087858920022736,
+            "p50_estimate": 0.04583251193872098,
+            "p75_estimate": 0.05057716495741922,
+            "p90_estimate": 0.9648491792975482,
+            "p95_estimate": 2.0291275361850154,
+            "p99_estimate": 2.880550221694991
+          },
+          "buckets": {
+            "0.3": 7,
+            "0.5": 7,
+            "0.8": 7,
+            "1.0": 7,
+            "1.5": 7,
+            "2.0": 7,
+            "2.5": 7,
+            "5.0": 8,
+            "10.0": 8,
+            "15.0": 8,
+            "20.0": 8,
+            "30.0": 8,
+            "40.0": 8,
+            "50.0": 8,
+            "60.0": 8,
+            "120.0": 8,
+            "240.0": 8,
+            "480.0": 8,
+            "960.0": 8,
+            "1920.0": 8,
+            "7680.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "vllm:request_prompt_tokens": {
+      "type": "histogram",
+      "description": "Number of prefill tokens processed.",
+      "unit": "tokens",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 296.0,
+            "avg": 37.0,
+            "count_rate": 0.6299148705713479,
+            "sum_rate": 23.30685021113987,
+            "p1_estimate": 21.88507867269045,
+            "p5_estimate": 23.00507867269045,
+            "p10_estimate": 24.40507867269045,
+            "p25_estimate": 28.60507867269045,
+            "p50_estimate": 35.89079295840473,
+            "p75_estimate": 43.89079295840473,
+            "p90_estimate": 50.324318429661936,
+            "p95_estimate": 53.83009814612867,
+            "p99_estimate": 56.634721919302066
+          },
+          "buckets": {
+            "1.0": 0,
+            "2.0": 0,
+            "5.0": 0,
+            "10.0": 0,
+            "20.0": 0,
+            "50.0": 7,
+            "100.0": 8,
+            "200.0": 8,
+            "500.0": 8,
+            "1000.0": 8,
+            "2000.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "vllm:request_queue_time_seconds": {
+      "type": "histogram",
+      "description": "Histogram of time spent in WAITING phase for request.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 0.00016640685498714447,
+            "avg": 0.00002080085687339306,
+            "count_rate": 0.6299148705713479,
+            "sum_rate": 0.00001310276906517652,
+            "p1_estimate": 0.0,
+            "p5_estimate": 0.0,
+            "p10_estimate": 0.0,
+            "p25_estimate": 0.0,
+            "p50_estimate": 0.000021993572892245722,
+            "p75_estimate": 0.000043987145784491444,
+            "p90_estimate": 0.000043987145784491444,
+            "p95_estimate": 0.000043987145784491444,
+            "p99_estimate": 0.000043987145784491444
+          },
+          "buckets": {
+            "0.3": 8,
+            "0.5": 8,
+            "0.8": 8,
+            "1.0": 8,
+            "1.5": 8,
+            "2.0": 8,
+            "2.5": 8,
+            "5.0": 8,
+            "10.0": 8,
+            "15.0": 8,
+            "20.0": 8,
+            "30.0": 8,
+            "40.0": 8,
+            "50.0": 8,
+            "60.0": 8,
+            "120.0": 8,
+            "240.0": 8,
+            "480.0": 8,
+            "960.0": 8,
+            "1920.0": 8,
+            "7680.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "vllm:request_success": {
+      "type": "counter",
+      "description": "Count of successfully processed requests.",
+      "unit": "requests",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "finished_reason": "abort",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "finished_reason": "error",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "finished_reason": "length",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 8.0,
+            "rate": 0.6299148705713479
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "finished_reason": "repetition",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        },
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "finished_reason": "stop",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "total": 0.0,
+            "rate": 0.0
+          }
+        }
+      ]
+    },
+    "vllm:request_time_per_output_token_seconds": {
+      "type": "histogram",
+      "description": "Histogram of time_per_output_token_seconds per request.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 0.0554966374234421,
+            "avg": 0.006937079677930263,
+            "count_rate": 0.6299148705713479,
+            "sum_rate": 0.004369769647466569,
+            "p1_estimate": 0.0048309587793778285,
+            "p5_estimate": 0.005009898033116091,
+            "p10_estimate": 0.005233572100288919,
+            "p25_estimate": 0.005904594301807405,
+            "p50_estimate": 0.007022964637671545,
+            "p75_estimate": 0.008133575013794404,
+            "p90_estimate": 0.00859381733608904,
+            "p95_estimate": 0.008598741403261868,
+            "p99_estimate": 0.008602680657000131
+          },
+          "buckets": {
+            "0.01": 8,
+            "0.025": 8,
+            "0.05": 8,
+            "0.075": 8,
+            "0.1": 8,
+            "0.15": 8,
+            "0.2": 8,
+            "0.3": 8,
+            "0.4": 8,
+            "0.5": 8,
+            "0.75": 8,
+            "1.0": 8,
+            "2.5": 8,
+            "5.0": 8,
+            "7.5": 8,
+            "10.0": 8,
+            "20.0": 8,
+            "40.0": 8,
+            "80.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    },
+    "vllm:time_to_first_token_seconds": {
+      "type": "histogram",
+      "description": "Histogram of time to first token in seconds.",
+      "unit": "seconds",
+      "series": [
+        {
+          "endpoint_url": "http://127.0.0.1:8000/metrics",
+          "labels": {
+            "engine": "0",
+            "model_name": "nvidia/Nemotron-H-8B-Base-8K"
+          },
+          "stats": {
+            "count": 8,
+            "sum": 3.50864315032959,
+            "avg": 0.43858039379119873,
+            "count_rate": 0.6299148705713479,
+            "sum_rate": 0.2762683119901137,
+            "p1_estimate": 0.041407953102734624,
+            "p5_estimate": 0.04209957918828848,
+            "p10_estimate": 0.04296411179523079,
+            "p25_estimate": 0.04555770961605773,
+            "p50_estimate": 0.04990268087322375,
+            "p75_estimate": 0.05430342268652589,
+            "p90_estimate": 0.9897703787776466,
+            "p95_estimate": 2.078948123310636,
+            "p99_estimate": 2.950290318937029
+          },
+          "buckets": {
+            "0.001": 0,
+            "0.005": 0,
+            "0.01": 0,
+            "0.02": 0,
+            "0.04": 0,
+            "0.06": 7,
+            "0.08": 7,
+            "0.1": 7,
+            "0.25": 7,
+            "0.5": 7,
+            "0.75": 7,
+            "1.0": 7,
+            "2.5": 7,
+            "5.0": 8,
+            "7.5": 8,
+            "10.0": 8,
+            "20.0": 8,
+            "40.0": 8,
+            "80.0": 8,
+            "160.0": 8,
+            "640.0": 8,
+            "2560.0": 8,
+            "+Inf": 8
+          }
+        }
+      ]
+    }
+  },
+  "input_config": {
+    "models": {
+      "strategy": "round_robin",
+      "items": [
+        {
+          "name": "nvidia/Nemotron-H-8B-Base-8K"
+        }
+      ]
+    },
+    "endpoint": {
+      "urls": [
+        "http://127.0.0.1:8000"
+      ],
+      "url_strategy": "round_robin",
+      "type": "completions",
+      "timeout": 21600.0,
+      "streaming": true,
+      "allow_empty_content": false,
+      "sagemaker": {},
+      "connection_reuse": "pooled",
+      "use_legacy_max_tokens": false,
+      "use_server_token_count": false,
+      "per_chunk_usage": false,
+      "headers": {},
+      "extra": {
+        "temperature": 0,
+        "min_tokens": 1,
+        "ignore_eos": true
+      },
+      "download_video_content": false,
+      "uuid_and_strip": false,
+      "wait_for_model_timeout": 0.0,
+      "wait_for_model_interval": 5.0,
+      "wait_for_model_mode": "inference"
+    },
+    "datasets": [
+      {
+        "name": "main",
+        "type": "public",
+        "dataset": "spec_bench",
+        "entries": 960,
+        "sampling": "sequential",
+        "filters": {},
+        "mooncake_trace_to_hf_mapping": {},
+        "ignore_trace_delays": false,
+        "use_think_time_only": false,
+        "cache_bust": {
+          "target": "none",
+          "media_uuids": false
+        },
+        "osl": {
+          "mean": 128.0,
+          "stddev": 0.0
+        }
+      }
+    ],
+    "phases": [
+      {
+        "adaptive_scale": false,
+        "adaptive_min_completed_requests": 1,
+        "adaptive_control_variable": "concurrency",
+        "adaptive_control_min": 1.0,
+        "adaptive_scale_strategy_type": "ramp_until_fail",
+        "adaptive_scale_step_policy": "sla_margin",
+        "adaptive_scale_base_step": 10,
+        "adaptive_scale_max_step_multiplier": 4,
+        "adaptive_scale_step_percent": 25.0,
+        "name": "warmup",
+        "kind": "warmup",
+        "type": "concurrency",
+        "exclude_from_results": true,
+        "requests": 8,
+        "concurrency": 1,
+        "sla": [],
+        "seamless": false,
+        "trajectory_start_min_ratio": 0.25,
+        "trajectory_start_max_ratio": 0.75,
+        "burst_phase_starts": false
+      },
+      {
+        "adaptive_scale": false,
+        "adaptive_min_completed_requests": 1,
+        "adaptive_control_variable": "concurrency",
+        "adaptive_control_min": 1.0,
+        "adaptive_scale_strategy_type": "ramp_until_fail",
+        "adaptive_scale_step_policy": "sla_margin",
+        "adaptive_scale_base_step": 10,
+        "adaptive_scale_max_step_multiplier": 4,
+        "adaptive_scale_step_percent": 25.0,
+        "name": "profiling",
+        "kind": "profiling",
+        "type": "concurrency",
+        "exclude_from_results": false,
+        "requests": 960,
+        "concurrency": 1,
+        "sla": [],
+        "seamless": false,
+        "trajectory_start_min_ratio": 0.25,
+        "trajectory_start_max_ratio": 0.75,
+        "burst_phase_starts": false
+      }
+    ],
+    "artifacts": {
+      "dir": "/home/adutt/multi_modal_parallelism/results/sweeps/spec_bench_v100_car/nemotron-h-8b/tp4/part_20261227T074033Z/concurrency_1",
+      "summary": [
+        "json"
+      ],
+      "records": [
+        "jsonl"
+      ],
+      "raw": false,
+      "trace": false,
+      "show_trace_timing": false,
+      "user_files": [],
+      "auto_plot": false,
+      "plot_required": false,
+      "export_outputs_json": false
+    },
+    "tokenizer": {
+      "revision": "main",
+      "trust_remote_code": false,
+      "apply_chat_template": false
+    },
+    "gpu_telemetry": {
+      "enabled": true,
+      "urls": [],
+      "collector": "dcgm",
+      "mode": "summary"
+    },
+    "server_metrics": {
+      "enabled": true,
+      "urls": [],
+      "formats": [
+        "json",
+        "csv"
+      ],
+      "discovery": {
+        "mode": "auto",
+        "timeout_seconds": 30.0
+      }
+    },
+    "network_latency": {
+      "enabled": false,
+      "ping_interval": 1.0
+    },
+    "otel": {
+      "stream_metrics_enabled": true,
+      "stream_timing_enabled": true,
+      "custom_resource_attributes": {}
+    },
+    "mlflow": {
+      "experiment": "aiperf"
+    },
+    "wandb": {},
+    "runtime": {
+      "ui": "simple",
+      "service_run_type": "multiprocessing"
+    },
+    "logging": {
+      "level": "INFO"
+    },
+    "metrics": {},
+    "unsafe_override": false
+  }
+}

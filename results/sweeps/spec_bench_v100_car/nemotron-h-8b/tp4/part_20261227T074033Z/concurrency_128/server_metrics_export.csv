@@ -1,0 +1,111 @@
+# AIPerf Server Metrics Export (CSV)
+# aiperf_version: 0.14.0
+# schema_version: 1.0
+# benchmark_id: fafb985e4ddc4a9093e733410d3d907f
+# Note: Same benchmark_id and version appear in JSON and Parquet exports
+#
+Endpoint,Type,Metric,Unit,avg,min,max,std,p1,p5,p10,p25,p50,p75,p90,p95,p99,engine,model_name,reason,sleep_state,Description
+127.0.0.1:8000,gauge,process_max_fds,,65535.0000,65535.0000,65535.0000,0.0000,65535.0000,65535.0000,65535.0000,65535.0000,65535.0000,65535.0000,65535.0000,65535.0000,65535.0000,,,,,Maximum number of open file descriptors.
+127.0.0.1:8000,gauge,process_open_fds,,181.5096,59.0000,183.0000,13.1868,134.6000,183.0000,183.0000,183.0000,183.0000,183.0000,183.0000,183.0000,183.0000,,,,,Number of open file descriptors.
+127.0.0.1:8000,gauge,process_resident_memory_bytes,bytes,1406012265.9873,1402732544.0000,1406271488.0000,776934.3828,1403062845.4400,1403912192.0000,1405681664.0000,1406271488.0000,1406271488.0000,1406271488.0000,1406271488.0000,1406271488.0000,1406271488.0000,,,,,Resident memory size in bytes.
+127.0.0.1:8000,gauge,process_start_time_seconds,seconds,1798357233.5400,1798357233.5400,1798357233.5400,0.0000,1798357233.5400,1798357233.5400,1798357233.5400,1798357233.5400,1798357233.5400,1798357233.5400,1798357233.5400,1798357233.5400,1798357233.5400,,,,,Start time of the process since unix epoch in seconds.
+127.0.0.1:8000,gauge,process_virtual_memory_bytes,bytes,7523864654.2675,7521009664.0000,7524171776.0000,715605.9850,7521026048.0000,7522074624.0000,7523123200.0000,7524155392.0000,7524155392.0000,7524155392.0000,7524155392.0000,7524155392.0000,7524171776.0000,,,,,Virtual memory size in bytes.
+127.0.0.1:8000,gauge,vllm:kv_cache_usage_perc,ratio,0.1776,0.0000,0.2345,0.0732,0.0000,0.0000,0.0547,0.1345,0.2154,0.2286,0.2335,0.2338,0.2342,0,nvidia/Nemotron-H-8B-Base-8K,,,KV-cache usage. 1 means 100 percent usage.
+127.0.0.1:8000,gauge,vllm:num_requests_running,requests,98.7707,0.0000,128.0000,40.6955,0.0000,0.0000,30.6000,74.0000,120.0000,128.0000,128.0000,128.0000,128.0000,0,nvidia/Nemotron-H-8B-Base-8K,,,Number of requests in model execution batches.
+127.0.0.1:8000,gauge,vllm:num_requests_waiting,requests,12.5669,0.0000,106.0000,25.8152,0.0000,0.0000,0.0000,0.0000,0.0000,11.0000,59.2000,78.4000,96.6400,0,nvidia/Nemotron-H-8B-Base-8K,,,Number of requests waiting to be processed.
+127.0.0.1:8000,gauge,vllm:engine_sleep_state,,1.0000,1.0000,1.0000,0.0000,1.0000,1.0000,1.0000,1.0000,1.0000,1.0000,1.0000,1.0000,1.0000,0,nvidia/Nemotron-H-8B-Base-8K,,awake,Engine sleep state; awake = 0 means engine is sleeping; awake = 1 means engine is awake; weights_offloaded = 1 means sleep level 1; discard_all = 1 means sleep level 2.
+127.0.0.1:8000,gauge,vllm:engine_sleep_state,,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0,nvidia/Nemotron-H-8B-Base-8K,,discard_all,Engine sleep state; awake = 0 means engine is sleeping; awake = 1 means engine is awake; weights_offloaded = 1 means sleep level 1; discard_all = 1 means sleep level 2.
+127.0.0.1:8000,gauge,vllm:engine_sleep_state,,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0,nvidia/Nemotron-H-8B-Base-8K,,weights_offloaded,Engine sleep state; awake = 0 means engine is sleeping; awake = 1 means engine is awake; weights_offloaded = 1 means sleep level 1; discard_all = 1 means sleep level 2.
+127.0.0.1:8000,gauge,vllm:num_requests_waiting_by_reason,requests,12.5669,0.0000,106.0000,25.8152,0.0000,0.0000,0.0000,0.0000,0.0000,11.0000,59.2000,78.4000,96.6400,0,nvidia/Nemotron-H-8B-Base-8K,capacity,,"Number of waiting requests by reason. Reason labels: 'capacity' = waiting for scheduling capacity; 'deferred' = deferred by transient constraints (LoRA budget, KV transfer, blocked status). Sum of all reasons equals vllm:num_requests_waiting."
+127.0.0.1:8000,gauge,vllm:num_requests_waiting_by_reason,requests,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0,nvidia/Nemotron-H-8B-Base-8K,deferred,,"Number of waiting requests by reason. Reason labels: 'capacity' = waiting for scheduling capacity; 'deferred' = deferred by transient constraints (LoRA budget, KV transfer, blocked status). Sum of all reasons equals vllm:num_requests_waiting."
+
+Endpoint,Type,Metric,Unit,total,rate,rate_avg,rate_min,rate_max,rate_std,engine,finished_reason,model_name,source,generation,handler,method,status,Description
+127.0.0.1:8000,counter,process_cpu_seconds,seconds,17.4300,0.3367,,,,,,,,,,,,,Total user and system CPU time spent in seconds.
+127.0.0.1:8000,counter,http_requests,requests,960.0000,18.5466,,,,,,,,,,/v1/completions,POST,2xx,"Total number of requests by method, status and handler."
+127.0.0.1:8000,counter,http_requests,requests,0.0000,0.0000,,,,,,,,,,/v1/models,GET,2xx,"Total number of requests by method, status and handler."
+127.0.0.1:8000,counter,python_gc_collections,,186.0000,3.5934,,,,,,,,,0,,,,Number of times this generation was collected
+127.0.0.1:8000,counter,python_gc_collections,,17.0000,0.3284,,,,,,,,,1,,,,Number of times this generation was collected
+127.0.0.1:8000,counter,python_gc_collections,,2.0000,0.0386,,,,,,,,,2,,,,Number of times this generation was collected
+127.0.0.1:8000,counter,python_gc_objects_collected,,0.0000,0.0000,,,,,,,,,0,,,,Objects collected during gc
+127.0.0.1:8000,counter,python_gc_objects_collected,,0.0000,0.0000,,,,,,,,,1,,,,Objects collected during gc
+127.0.0.1:8000,counter,python_gc_objects_collected,,0.0000,0.0000,,,,,,,,,2,,,,Objects collected during gc
+127.0.0.1:8000,counter,python_gc_objects_uncollectable,,0.0000,0.0000,,,,,,,,,0,,,,Uncollectable objects found during GC
+127.0.0.1:8000,counter,python_gc_objects_uncollectable,,0.0000,0.0000,,,,,,,,,1,,,,Uncollectable objects found during GC
+127.0.0.1:8000,counter,python_gc_objects_uncollectable,,0.0000,0.0000,,,,,,,,,2,,,,Uncollectable objects found during GC
+127.0.0.1:8000,counter,vllm:estimated_flops_per_gpu,,0.0000,0.0000,,,,,0,,nvidia/Nemotron-H-8B-Base-8K,,,,,,Estimated number of floating point operations per GPU (for Model Flops Utilization calculations).
+127.0.0.1:8000,counter,vllm:estimated_read_bytes_per_gpu,,0.0000,0.0000,,,,,0,,nvidia/Nemotron-H-8B-Base-8K,,,,,,Estimated number of bytes read from memory per GPU (for Model Flops Utilization calculations).
+127.0.0.1:8000,counter,vllm:estimated_write_bytes_per_gpu,,0.0000,0.0000,,,,,0,,nvidia/Nemotron-H-8B-Base-8K,,,,,,Estimated number of bytes written to memory per GPU (for Model Flops Utilization calculations).
+127.0.0.1:8000,counter,vllm:external_prefix_cache_hits,,0.0000,0.0000,,,,,0,,nvidia/Nemotron-H-8B-Base-8K,,,,,,"External prefix cache hits from KV connector cross-instance cache sharing, in terms of number of cached tokens."
+127.0.0.1:8000,counter,vllm:external_prefix_cache_queries,,0.0000,0.0000,,,,,0,,nvidia/Nemotron-H-8B-Base-8K,,,,,,"External prefix cache queries from KV connector cross-instance cache sharing, in terms of number of queried tokens."
+127.0.0.1:8000,counter,vllm:generation_tokens,tokens,122880.0000,2373.9693,,,,,0,,nvidia/Nemotron-H-8B-Base-8K,,,,,,Number of generation tokens processed.
+127.0.0.1:8000,counter,vllm:mm_cache_hits,,0.0000,0.0000,,,,,0,,nvidia/Nemotron-H-8B-Base-8K,,,,,,"Multi-modal cache hits, in terms of number of cached items."
+127.0.0.1:8000,counter,vllm:mm_cache_queries,,0.0000,0.0000,,,,,0,,nvidia/Nemotron-H-8B-Base-8K,,,,,,"Multi-modal cache queries, in terms of number of queried items."
+127.0.0.1:8000,counter,vllm:num_preemptions,,0.0000,0.0000,,,,,0,,nvidia/Nemotron-H-8B-Base-8K,,,,,,Cumulative number of preemption from the engine.
+127.0.0.1:8000,counter,vllm:prefix_cache_hits,,0.0000,0.0000,,,,,0,,nvidia/Nemotron-H-8B-Base-8K,,,,,,"Prefix cache hits, in terms of number of cached tokens."
+127.0.0.1:8000,counter,vllm:prefix_cache_queries,,0.0000,0.0000,,,,,0,,nvidia/Nemotron-H-8B-Base-8K,,,,,,"Prefix cache queries, in terms of number of queried tokens."
+127.0.0.1:8000,counter,vllm:prompt_tokens,tokens,262620.0000,5073.6638,,,,,0,,nvidia/Nemotron-H-8B-Base-8K,,,,,,Number of prefill tokens processed.
+127.0.0.1:8000,counter,vllm:prompt_tokens_cached,,0.0000,0.0000,,,,,0,,nvidia/Nemotron-H-8B-Base-8K,,,,,,Number of cached prompt tokens (local + external).
+127.0.0.1:8000,counter,vllm:prompt_tokens_by_source,,0.0000,0.0000,,,,,0,,nvidia/Nemotron-H-8B-Base-8K,external_kv_transfer,,,,,Number of prompt tokens by source.
+127.0.0.1:8000,counter,vllm:prompt_tokens_by_source,,0.0000,0.0000,,,,,0,,nvidia/Nemotron-H-8B-Base-8K,local_cache_hit,,,,,Number of prompt tokens by source.
+127.0.0.1:8000,counter,vllm:prompt_tokens_by_source,,262620.0000,5073.6638,,,,,0,,nvidia/Nemotron-H-8B-Base-8K,local_compute,,,,,Number of prompt tokens by source.
+127.0.0.1:8000,counter,vllm:request_success,requests,0.0000,0.0000,,,,,0,abort,nvidia/Nemotron-H-8B-Base-8K,,,,,,Count of successfully processed requests.
+127.0.0.1:8000,counter,vllm:request_success,requests,0.0000,0.0000,,,,,0,error,nvidia/Nemotron-H-8B-Base-8K,,,,,,Count of successfully processed requests.
+127.0.0.1:8000,counter,vllm:request_success,requests,960.0000,18.5466,,,,,0,length,nvidia/Nemotron-H-8B-Base-8K,,,,,,Count of successfully processed requests.
+127.0.0.1:8000,counter,vllm:request_success,requests,0.0000,0.0000,,,,,0,repetition,nvidia/Nemotron-H-8B-Base-8K,,,,,,Count of successfully processed requests.
+127.0.0.1:8000,counter,vllm:request_success,requests,0.0000,0.0000,,,,,0,stop,nvidia/Nemotron-H-8B-Base-8K,,,,,,Count of successfully processed requests.
+
+Endpoint,Type,Metric,Unit,count,count_rate,sum,sum_rate,avg,p1_estimate,p5_estimate,p10_estimate,p25_estimate,p50_estimate,p75_estimate,p90_estimate,p95_estimate,p99_estimate,engine,model_name,handler,method,Description,buckets
+127.0.0.1:8000,histogram,http_request_duration_highr_seconds,seconds,960,18.5466,6147.9512,118.7748,6.4041,2.9743,3.5598,4.0000,4.5000,6.5214,8.1617,9.1474,9.5128,9.8051,,,,,Latency with many buckets but no API specific labels. Made for more accurate percentile calculations.,0.01=0;0.025=0;0.05=0;0.075=0;0.1=0;0.25=0;0.5=0;0.75=0;1.0=0;1.5=0;2.0=0;2.5=0;3.0=10;3.5=40;4.0=78;4.5=239;5.0=352;7.5=564;10.0=960;30.0=960;60.0=960;+Inf=960
+127.0.0.1:8000,histogram,http_request_duration_seconds,seconds,960,18.5466,6147.9512,118.7748,6.4041,1.1081,1.5404,2.0808,3.7021,6.4041,9.1062,10.7274,11.2678,11.7001,,,/v1/completions,POST,Latency with only few buckets by handler. Made to be only used if aggregation by handler is important.,0.1=0;0.5=0;1.0=0;+Inf=960
+127.0.0.1:8000,histogram,http_request_duration_seconds,seconds,0,,,,,,,,,,,,,,,,/v1/models,GET,Latency with only few buckets by handler. Made to be only used if aggregation by handler is important.,0.1=0;0.5=0;1.0=0;+Inf=0
+127.0.0.1:8000,histogram,vllm:e2e_request_latency_seconds,seconds,960,18.5466,6117.4210,118.1850,6.3723,2.7535,3.0909,3.5126,4.5117,6.2412,8.3646,9.3838,9.7236,9.9954,0,nvidia/Nemotron-H-8B-Base-8K,,,Histogram of e2e request latency in seconds.,0.3=0;0.5=0;0.8=0;1.0=0;1.5=0;2.0=0;2.5=0;5.0=356;10.0=960;15.0=960;20.0=960;30.0=960;40.0=960;50.0=960;60.0=960;120.0=960;240.0=960;480.0=960;960.0=960;1920.0=960;7680.0=960;+Inf=960
+127.0.0.1:8000,histogram,vllm:inter_token_latency_seconds,seconds,121920,2355.4226,5045.5980,97.4780,0.0414,0.0153,0.0192,0.0252,0.0262,0.0279,0.0295,0.0655,0.1620,0.1721,0,nvidia/Nemotron-H-8B-Base-8K,,,Histogram of inter-token latency in seconds.,0.01=95;0.025=9657;0.05=101547;0.075=109805;0.1=111195;0.15=111984;0.2=121755;0.3=121920;0.4=121920;0.5=121920;0.75=121920;1.0=121920;2.5=121920;5.0=121920;7.5=121920;10.0=121920;20.0=121920;40.0=121920;80.0=121920;+Inf=121920
+127.0.0.1:8000,histogram,vllm:iteration_tokens_total,tokens,1147,22.1594,385500.0000,7447.6330,336.0942,0.2471,20.9698,62.7057,121.0931,127.0187,127.3999,1395.4557,2108.6211,2508.1544,0,nvidia/Nemotron-H-8B-Base-8K,,,Histogram of number of tokens per engine_step.,1.0=48;8.0=50;16.0=54;32.0=66;64.0=181;128.0=930;256.0=980;512.0=1009;1024.0=1020;2048.0=1078;4096.0=1147;8192.0=1147;16384.0=1147;+Inf=1147
+127.0.0.1:8000,histogram,vllm:request_decode_time_seconds,seconds,960,18.5466,5045.5980,97.4780,5.2558,2.4586,2.7255,3.0143,3.8805,4.9197,6.5807,7.9822,8.4584,8.8393,0,nvidia/Nemotron-H-8B-Base-8K,,,Histogram of time spent in DECODE phase for request.,0.3=0;0.5=0;0.8=0;1.0=0;1.5=0;2.0=0;2.5=11;5.0=499;10.0=960;15.0=960;20.0=960;30.0=960;40.0=960;50.0=960;60.0=960;120.0=960;240.0=960;480.0=960;960.0=960;1920.0=960;7680.0=960;+Inf=960
+127.0.0.1:8000,histogram,vllm:request_generation_tokens,tokens,960,18.5466,122880.0000,2373.9693,128.0000,100.0000,100.0000,100.0000,100.6060,125.5800,150.5540,165.5383,170.5331,174.5290,0,nvidia/Nemotron-H-8B-Base-8K,,,Number of generation tokens processed.,1.0=0;2.0=0;5.0=0;10.0=0;20.0=0;50.0=0;100.0=0;200.0=960;500.0=960;1000.0=960;2000.0=960;+Inf=960
+127.0.0.1:8000,histogram,vllm:request_inference_time_seconds,seconds,960,18.5466,5299.1021,102.3755,5.5199,2.6610,2.9184,3.2403,4.1831,5.0895,6.9439,8.2777,8.7222,9.0779,0,nvidia/Nemotron-H-8B-Base-8K,,,Histogram of time spent in RUNNING phase for request.,0.3=0;0.5=0;0.8=0;1.0=0;1.5=0;2.0=0;2.5=1;5.0=465;10.0=960;15.0=960;20.0=960;30.0=960;40.0=960;50.0=960;60.0=960;120.0=960;240.0=960;480.0=960;960.0=960;1920.0=960;7680.0=960;+Inf=960
+127.0.0.1:8000,histogram,vllm:request_max_num_generation_tokens,tokens,960,18.5466,122880.0000,2373.9693,128.0000,100.0000,100.0000,100.0000,100.6060,125.5800,150.5540,165.5383,170.5331,174.5290,0,nvidia/Nemotron-H-8B-Base-8K,,,Histogram of maximum number of requested generation tokens.,1.0=0;2.0=0;5.0=0;10.0=0;20.0=0;50.0=0;100.0=0;200.0=960;500.0=960;1000.0=960;2000.0=960;+Inf=960
+127.0.0.1:8000,histogram,vllm:request_params_max_tokens,tokens,960,18.5466,122880.0000,2373.9693,128.0000,100.0000,100.0000,100.0000,100.6060,125.5800,150.5540,165.5383,170.5331,174.5290,0,nvidia/Nemotron-H-8B-Base-8K,,,Histogram of the max_tokens request parameter.,1.0=0;2.0=0;5.0=0;10.0=0;20.0=0;50.0=0;100.0=0;200.0=960;500.0=960;1000.0=960;2000.0=960;+Inf=960
+127.0.0.1:8000,histogram,vllm:request_params_n,,960,18.5466,960.0000,18.5466,1.0000,0.4105,0.4505,0.5004,0.6503,0.9000,1.0000,1.0000,1.0000,1.0000,0,nvidia/Nemotron-H-8B-Base-8K,,,Histogram of the n request parameter.,1.0=960;2.0=960;5.0=960;10.0=960;20.0=960;+Inf=960
+127.0.0.1:8000,histogram,vllm:request_prefill_kv_computed_tokens,tokens,960,18.5466,262620.0000,5073.6638,273.5625,6.9434,10.2927,12.9566,22.2648,51.3847,594.2131,756.2491,810.2612,1677.8007,0,nvidia/Nemotron-H-8B-Base-8K,,,Histogram of new KV tokens computed during prefill (excluding cached tokens).,1.0=0;2.0=0;5.0=0;10.0=22;20.0=202;50.0=458;100.0=600;200.0=626;500.0=686;1000.0=920;2000.0=960;+Inf=960
+127.0.0.1:8000,histogram,vllm:request_prefill_time_seconds,seconds,960,18.5466,253.5041,4.8976,0.2641,0.0489,0.0634,0.0815,0.1358,0.3296,0.3839,0.4187,0.4303,0.4395,0,nvidia/Nemotron-H-8B-Base-8K,,,Histogram of time spent in PREFILL phase for request.,0.3=454;0.5=954;0.8=960;1.0=960;1.5=960;2.0=960;2.5=960;5.0=960;10.0=960;15.0=960;20.0=960;30.0=960;40.0=960;50.0=960;60.0=960;120.0=960;240.0=960;480.0=960;960.0=960;1920.0=960;7680.0=960;+Inf=960
+127.0.0.1:8000,histogram,vllm:request_prompt_tokens,tokens,960,18.5466,262620.0000,5073.6638,273.5625,6.9293,13.6179,16.2818,22.2007,51.2486,592.8503,754.8863,808.8983,1674.9680,0,nvidia/Nemotron-H-8B-Base-8K,,,Number of prefill tokens processed.,1.0=0;2.0=0;5.0=0;10.0=22;20.0=202;50.0=458;100.0=600;200.0=626;500.0=686;1000.0=920;2000.0=960;+Inf=960
+127.0.0.1:8000,histogram,vllm:request_queue_time_seconds,seconds,960,18.5466,662.0319,12.7901,0.6896,0.0000,0.0010,0.0026,0.0077,0.0336,0.5637,3.3162,4.1463,4.7084,0,nvidia/Nemotron-H-8B-Base-8K,,,Histogram of time spent in WAITING phase for request.,0.3=656;0.5=707;0.8=751;1.0=781;1.5=801;2.0=818;2.5=834;5.0=960;10.0=960;15.0=960;20.0=960;30.0=960;40.0=960;50.0=960;60.0=960;120.0=960;240.0=960;480.0=960;960.0=960;1920.0=960;7680.0=960;+Inf=960
+127.0.0.1:8000,histogram,vllm:request_time_per_output_token_seconds,seconds,960,18.5466,39.7291,0.7675,0.0414,0.0141,0.0250,0.0265,0.0311,0.0406,0.0515,0.0590,0.0617,0.0640,0,nvidia/Nemotron-H-8B-Base-8K,,,Histogram of time_per_output_token_seconds per request.,0.01=0;0.025=35;0.05=674;0.075=960;0.1=960;0.15=960;0.2=960;0.3=960;0.4=960;0.5=960;0.75=960;1.0=960;2.5=960;5.0=960;7.5=960;10.0=960;20.0=960;40.0=960;80.0=960;+Inf=960
+127.0.0.1:8000,histogram,vllm:time_to_first_token_seconds,seconds,960,18.5466,1059.3159,20.4654,1.1035,0.1024,0.1174,0.1362,0.2106,0.4207,1.2574,3.7784,4.6020,5.1723,0,nvidia/Nemotron-H-8B-Base-8K,,,Histogram of time to first token in seconds.,0.001=0;0.005=0;0.01=0;0.02=0;0.04=0;0.06=0;0.08=0;0.1=1;0.25=282;0.5=493;0.75=627;1.0=691;2.5=813;5.0=937;7.5=960;10.0=960;20.0=960;40.0=960;80.0=960;160.0=960;640.0=960;2560.0=960;+Inf=960
+
+Endpoint,Metric,Key,Value,Description
+127.0.0.1:8000,python_info,implementation,CPython,Python platform information
+127.0.0.1:8000,python_info,major,3,Python platform information
+127.0.0.1:8000,python_info,minor,12,Python platform information
+127.0.0.1:8000,python_info,patchlevel,16,Python platform information
+127.0.0.1:8000,python_info,version,3.12.16,Python platform information
+127.0.0.1:8000,vllm:cache_config_info,_block_size_resolved,True,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,block_size,1040,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,cache_dtype,auto,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,calculate_kv_scales,False,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,enable_prefix_caching,False,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,engine,0,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,gpu_memory_utilization,0.9,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,is_attention_free,False,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,kv_cache_dtype_skip_layers,[],Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,kv_cache_max_concurrency,392.0,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,kv_cache_memory_bytes,None,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,kv_cache_size_tokens,1605632,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,kv_offloading_backend,native,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,kv_offloading_size,None,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,kv_sharing_fast_prefill,False,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,mamba_block_size,4096,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,mamba_cache_dtype,auto,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,mamba_cache_mode,none,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,mamba_page_size_padded,None,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,mamba_ssm_cache_dtype,float32,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,num_cpu_blocks,None,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,num_gpu_blocks,3920,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,num_gpu_blocks_override,None,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,prefix_caching_hash_algo,sha256,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,prefix_match_unit,None,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,skip_page_size_padded,None,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,sliding_window,None,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,user_specified_block_size,False,Information of the LLMEngine CacheConfig
+127.0.0.1:8000,vllm:cache_config_info,user_specified_mamba_block_size,False,Information of the LLMEngine CacheConfig

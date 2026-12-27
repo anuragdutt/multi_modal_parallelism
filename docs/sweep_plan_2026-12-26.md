@@ -277,3 +277,63 @@ max_model_len 4096, max_num_seqs 256, gpu_memory_utilization 0.90, no EP (dense)
 Qwen3.5-9B; cache probes and the analysis follow in `run_campaign`. Known V100 caveat for both arms: the Triton
 attention kernel and the FLA chunk kernels (GDN prefill) run on CUDA cores (section 10), which lengthens
 prefill/TTFT equally for TP-4 and the split; decode kernels (Mamba-2 SSU, GDN fused recurrent) are elementwise.
+
+## 14. Dense hybrids on V100, results (2026-12-27 07:40-14:19 UTC, tag `spec_bench_v100_car`, 54 cells, 0 failures)
+
+Same procedure as section 12; servers log `['CUSTOM', 'PYNCCL']` for the TP group and the split's pair and
+role groups. Startup per server 11-23 min (torch.compile of the hybrid models; CUDA graph capture itself ~10 s).
+
+### Nemotron-H-8B-Base-8K (dense Mamba-2 hybrid: 24 Mamba-2 + 24 MLP + 4 attention layers)
+
+| c | TP-4 tok/s | rotated split tok/s (vs TP) | fixed split tok/s (vs TP) | TP-4 ITL ms | rotated ITL ms | TP-4 req p95 s | rotated req p95 s |
+|---|---|---|---|---|---|---|---|
+| 1 | 135 | 113 (0.84x) | 111 (0.83x) | 6.95 | 8.38 | 0.98 | 1.19 |
+| 2 | 228 | 197 (0.86x) | 192 (0.84x) | 8.04 | 9.42 | 1.16 | 1.41 |
+| 4 | 425 | 361 (0.85x) | 352 (0.83x) | 8.42 | 9.95 | 1.34 | 1.63 |
+| 8 | 739 | 612 (0.83x) | 602 (0.81x) | 9.53 | 11.47 | 1.64 | 2.10 |
+| 16 | 1209 | 935 (0.77x) | 922 (0.76x) | 11.26 | 15.30 | 2.23 | 3.00 |
+| 32 | 1669 | 1258 (0.75x) | 1229 (0.74x) | 16.56 | 22.40 | 3.50 | 5.01 |
+| 64 | 2046 | 1497 (0.73x) | 1438 (0.70x) | 26.95 | 38.55 | 5.61 | 8.62 |
+| 128 | 2465 | 1660 (0.67x) | 1631 (0.66x) | 41.61 | 64.17 | 9.21 | 13.58 |
+| 256 | 2863 | 1874 (0.65x) | 1864 (0.65x) | 66.27 | 105.38 | 12.15 | 21.12 |
+
+Cache capacity (server `kv_cache_size_tokens`, hybrid KV + Mamba state): TP-4 1,605,632, rotated split
+1,581,056 (0.98x), fixed split 980,480 (0.61x).
+Per rank (probe): TP-4 holds 24 Mamba-2 states at quarter width (1.06 MB per sequence and layer, 25.6 MB per
+sequence), the rotated split 12 states at half width (2.13 MB, the same 25.6 MB per sequence), the fixed
+split's SSM ranks 24 states at half width (51 MB per sequence) and its gate ranks none.
+
+### Qwen3.5-9B (dense GDN hybrid: 24 GDN + 8 attention layers)
+
+| c | TP-4 tok/s | rotated split tok/s (vs TP) | fixed split tok/s (vs TP) | TP-4 ITL ms | rotated ITL ms | TP-4 req p95 s | rotated req p95 s |
+|---|---|---|---|---|---|---|---|
+| 1 | 109 | 103 (0.95x) | 103 (0.95x) | 8.54 | 8.96 | 1.26 | 1.37 |
+| 2 | 185 | 172 (0.93x) | 169 (0.91x) | 9.84 | 10.61 | 1.54 | 1.73 |
+| 4 | 338 | 306 (0.91x) | 302 (0.89x) | 10.47 | 11.50 | 1.80 | 2.09 |
+| 8 | 590 | 516 (0.88x) | 508 (0.86x) | 11.62 | 13.21 | 2.24 | 2.78 |
+| 16 | 942 | 784 (0.83x) | 786 (0.83x) | 14.09 | 17.86 | 3.15 | 4.08 |
+| 32 | 1327 | 1064 (0.80x) | 1062 (0.80x) | 19.72 | 25.21 | 5.03 | 6.67 |
+| 64 | 1674 | 1272 (0.76x) | 1262 (0.75x) | 31.41 | 41.91 | 8.32 | 11.32 |
+| 128 | 1910 | 1418 (0.74x) | 1402 (0.73x) | 50.63 | 70.90 | 12.78 | 17.12 |
+| 256 | 2104 | 1517 (0.72x) | 1516 (0.72x) | 86.57 | 122.86 | 16.71 | 23.62 |
+
+Cache capacity: TP-4 1,711,010, rotated split 1,560,576
+(0.91x), fixed split 1,316,571 (0.77x). Per rank: GDN state 0.54 MB per
+sequence and layer at quarter width (TP-4, 24 layers) vs 1.08 MB at half width (rotated, 12 layers); 13.0 MB
+per sequence in both.
+
+### Reading
+
+- Same shape as Mamba-2.8B (section 12): the rotated split is closest to TP-4 at low concurrency (Nemotron-H
+  0.84x, Qwen3.5-9B 0.95x, Mamba-2.8B 0.90x at c = 1) and settles at 0.65-0.72x from c = 128 on, where the
+  SSM-role width effects of the kernel study (state traffic, scan on twice the heads, duplicated out_proj)
+  dominate. The GDN model sits closest to TP-4 because its gated-delta recurrence is a smaller share of the step
+  than Nemotron-H's Mamba-2 layers (128 heads x 64 x d_state 128, 1.06 MB of state per sequence and layer).
+- Rotated vs fixed roles: equal throughput within 1-4 % everywhere; the fixed split pays in capacity
+  (0.61x for Nemotron-H, 0.77x for Qwen3.5-9B, 0.49x for Mamba-2.8B), the rotated split keeps 0.91-0.99x of
+  TP-4's.
+- TTFT p50 of the split is below TP-4's up to c = 16-32 and above it at the top levels, as for Mamba-2.8B.
+- The probe's `mamba_sequence_slots` field is Mamba-1 arithmetic (blocks x block_size / max_model_len); for the
+  hybrid models each block is one layer's state of one sequence, so slots per rank = blocks / SSM layers per rank
+  (Nemotron-H: 254 TP-4 vs 248 rotated; Qwen3.5-9B: 226 vs 224). The server capacity above is the comparable
+  figure.

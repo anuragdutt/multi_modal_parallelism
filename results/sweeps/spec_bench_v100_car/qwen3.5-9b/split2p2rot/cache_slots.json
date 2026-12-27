@@ -1,0 +1,270 @@
+{
+ "model": "Qwen/Qwen3.5-9B",
+ "layout": "split2p2rot",
+ "dtype": "float16",
+ "tensor_parallel_size": 4,
+ "expert_parallel": false,
+ "max_model_len": 4096,
+ "max_num_seqs": 256,
+ "gpu_memory_utilization": 0.9,
+ "serve_flags": [
+  "--enable-sg-parallel",
+  "--tensor-parallel-ssm-size",
+  "2",
+  "--tensor-parallel-gate-size",
+  "2",
+  "--sg-rotate-roles"
+ ],
+ "load_s": 105.6,
+ "host": "ai01",
+ "ranks": [
+  {
+   "rank": 0,
+   "ssm_layers": 12,
+   "ssm_layer_indices": [
+    1,
+    4,
+    6,
+    9,
+    12,
+    14,
+    17,
+    20,
+    22,
+    25,
+    28,
+    30
+   ],
+   "attention_layers": 8,
+   "weight_bytes": 4913567672,
+   "cache_blocks": 2692,
+   "cache_groups": 3,
+   "groups": [
+    {
+     "kind": "MambaSpec",
+     "layers": 8,
+     "block_size": 4096,
+     "page_size_bytes": 1081344
+    },
+    {
+     "kind": "MambaSpec",
+     "layers": 4,
+     "block_size": 4096,
+     "page_size_bytes": 1081344
+    },
+    {
+     "kind": "FullAttentionSpec",
+     "layers": 8,
+     "block_size": 1056,
+     "page_size_bytes": 1081344
+    }
+   ],
+   "mamba_block_size": 4096,
+   "mamba_state_shapes": [
+    [
+     3,
+     4096
+    ],
+    [
+     16,
+     128,
+     128
+    ]
+   ],
+   "mamba_state_dtypes": [
+    "torch.float16",
+    "torch.float32"
+   ],
+   "mamba_state_bytes_per_seq_per_layer": 1081344,
+   "mamba_state_bytes_per_seq_total": 12976128,
+   "reorder_batch_threshold": 1,
+   "mamba_sequence_slots": 2692
+  },
+  {
+   "rank": 1,
+   "ssm_layers": 12,
+   "ssm_layer_indices": [
+    1,
+    4,
+    6,
+    9,
+    12,
+    14,
+    17,
+    20,
+    22,
+    25,
+    28,
+    30
+   ],
+   "attention_layers": 8,
+   "weight_bytes": 4913567672,
+   "cache_blocks": 2692,
+   "cache_groups": 3,
+   "groups": [
+    {
+     "kind": "MambaSpec",
+     "layers": 8,
+     "block_size": 4096,
+     "page_size_bytes": 1081344
+    },
+    {
+     "kind": "MambaSpec",
+     "layers": 4,
+     "block_size": 4096,
+     "page_size_bytes": 1081344
+    },
+    {
+     "kind": "FullAttentionSpec",
+     "layers": 8,
+     "block_size": 1056,
+     "page_size_bytes": 1081344
+    }
+   ],
+   "mamba_block_size": 4096,
+   "mamba_state_shapes": [
+    [
+     3,
+     4096
+    ],
+    [
+     16,
+     128,
+     128
+    ]
+   ],
+   "mamba_state_dtypes": [
+    "torch.float16",
+    "torch.float32"
+   ],
+   "mamba_state_bytes_per_seq_per_layer": 1081344,
+   "mamba_state_bytes_per_seq_total": 12976128,
+   "reorder_batch_threshold": 1,
+   "mamba_sequence_slots": 2692
+  },
+  {
+   "rank": 2,
+   "ssm_layers": 12,
+   "ssm_layer_indices": [
+    0,
+    2,
+    5,
+    8,
+    10,
+    13,
+    16,
+    18,
+    21,
+    24,
+    26,
+    29
+   ],
+   "attention_layers": 8,
+   "weight_bytes": 4913567672,
+   "cache_blocks": 2692,
+   "cache_groups": 3,
+   "groups": [
+    {
+     "kind": "MambaSpec",
+     "layers": 8,
+     "block_size": 4096,
+     "page_size_bytes": 1081344
+    },
+    {
+     "kind": "MambaSpec",
+     "layers": 4,
+     "block_size": 4096,
+     "page_size_bytes": 1081344
+    },
+    {
+     "kind": "FullAttentionSpec",
+     "layers": 8,
+     "block_size": 1056,
+     "page_size_bytes": 1081344
+    }
+   ],
+   "mamba_block_size": 4096,
+   "mamba_state_shapes": [
+    [
+     3,
+     4096
+    ],
+    [
+     16,
+     128,
+     128
+    ]
+   ],
+   "mamba_state_dtypes": [
+    "torch.float16",
+    "torch.float32"
+   ],
+   "mamba_state_bytes_per_seq_per_layer": 1081344,
+   "mamba_state_bytes_per_seq_total": 12976128,
+   "reorder_batch_threshold": 1,
+   "mamba_sequence_slots": 2692
+  },
+  {
+   "rank": 3,
+   "ssm_layers": 12,
+   "ssm_layer_indices": [
+    0,
+    2,
+    5,
+    8,
+    10,
+    13,
+    16,
+    18,
+    21,
+    24,
+    26,
+    29
+   ],
+   "attention_layers": 8,
+   "weight_bytes": 4913567672,
+   "cache_blocks": 2692,
+   "cache_groups": 3,
+   "groups": [
+    {
+     "kind": "MambaSpec",
+     "layers": 8,
+     "block_size": 4096,
+     "page_size_bytes": 1081344
+    },
+    {
+     "kind": "MambaSpec",
+     "layers": 4,
+     "block_size": 4096,
+     "page_size_bytes": 1081344
+    },
+    {
+     "kind": "FullAttentionSpec",
+     "layers": 8,
+     "block_size": 1056,
+     "page_size_bytes": 1081344
+    }
+   ],
+   "mamba_block_size": 4096,
+   "mamba_state_shapes": [
+    [
+     3,
+     4096
+    ],
+    [
+     16,
+     128,
+     128
+    ]
+   ],
+   "mamba_state_dtypes": [
+    "torch.float16",
+    "torch.float32"
+   ],
+   "mamba_state_bytes_per_seq_per_layer": 1081344,
+   "mamba_state_bytes_per_seq_total": 12976128,
+   "reorder_batch_threshold": 1,
+   "mamba_sequence_slots": 2692
+  }
+ ]
+}
